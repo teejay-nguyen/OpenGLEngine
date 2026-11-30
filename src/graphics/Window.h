@@ -2,6 +2,9 @@
 
 #include <glm/vec2.hpp>
 
+#include <array>
+#include <cstddef>
+
 struct GLFWwindow;
 
 // Engine-side input names, so code outside Window never needs GLFW headers.
@@ -14,7 +17,10 @@ enum class MouseButton
 
 enum class Key
 {
-    R
+    R, // reset camera
+    B, // toggle bounds overlay
+
+    Count // number of keys (not a key)
 };
 
 class Window
@@ -74,5 +80,5 @@ private:
     glm::dvec2 m_LastCursorPos { 0.0 };
     glm::vec2 m_MouseDelta { 0.0f };
     float m_ScrollDelta = 0.0f;
-    bool m_ResetKeyPressed = false;
+    std::array<bool, static_cast<std::size_t>(Key::Count)> m_KeysPressed {};
 };

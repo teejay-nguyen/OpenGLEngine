@@ -1,61 +1,50 @@
 #pragma once
 
-#include "graphics/Shader.h"
 #include "graphics/Mesh.h"
-#include "scene/Light.h"
+#include "graphics/Shader.h"
+#include "math/AABB.h"
 #include "scene/OrbitCamera.h"
-#include "scene/Transform.h"
+#include "scene/Scene.h"
 
-#include <glm/vec3.hpp>
+#include <glm/glm.hpp>
 
-#include <vector>
-
+// Draws a Scene. Owns GPU resources that are not part of any scene
+// (shaders, the ground grid, debug geometry), but no scene content itself.
 class Renderer
 {
 public:
-    Renderer() = default;
-
-    // Demo objects hold pointers to the meshes owned here, so the Renderer must not move.
-    Renderer(const Renderer&) = delete;
-    Renderer& operator=(const Renderer&) = delete;
-
     bool Initialize();
-
-    // advances the demo scene (temporary until a real Scene exists)
-    void Update(float deltaTime);
 
     // clears the framebuffer
     void BeginFrame();
 
     // draws the scene from the camera; aspectRatio = framebuffer width / height
-    void Render(const OrbitCamera& camera, float aspectRatio);
+    void Render(const Scene& scene, const OrbitCamera& camera, float aspectRatio);
 
     // reserved for end-of-frame work (post-processing, UI, etc.)
     void EndFrame();
 
+    // debug overlay: outline each object's (and the whole scene's) world bounds
+    void SetShowBounds(bool show) { m_ShowBounds = show; }
+    bool GetShowBounds() const { return m_ShowBounds; }
+
 private:
-    // A mesh placed in the world with a color. Temporary stand-in for the
-    // Model / scene classes coming in milestone 5.
-    struct DemoObject
-    {
-        const Mesh* mesh = nullptr;
-        Transform transform;
-        glm::vec3 baseColor { 1.0f }; // linear RGB
-    };
+    void DrawGrid();
+    void DrawModels(const Scene& scene);
+    void DrawBounds(const Scene& scene);
+
+    // outlines one world-space box with the unit wire box mesh
+    void DrawBox(const AABB& box, const glm::vec3& color);
 
 private:
     Shader m_LitShader;   // Blinn-Phong lighting, for triangle meshes
-    Shader m_UnlitShader; // vertex color only, for lines
+    Shader m_UnlitShader; // vertex color * tint, for lines
 
-    // ground reference grid + X/Z axes (unlit)
+    // ground reference grid + X/Z axes
     Mesh m_Grid;
 
-    // shared geometry, drawn by any number of DemoObjects
-    Mesh m_CubeMesh;
-    Mesh m_SphereMesh;
+    // unit cube outline, scaled to fit any box
+    Mesh m_WireBox;
 
-    std::vector<DemoObject> m_Objects;
-
-    DirectionalLight m_Light;
-    HemisphereAmbient m_Ambient;
+    bool m_ShowBounds = false;
 };

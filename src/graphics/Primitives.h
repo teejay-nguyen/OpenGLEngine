@@ -18,6 +18,10 @@ namespace Primitives
     // segments = slices around the Y axis, rings = stacks from pole to pole.
     MeshData CreateSphere(float radius, int segments, int rings, const glm::vec3& color);
 
+    // Wireframe of a unit cube spanning [-0.5, 0.5] (draw with PrimitiveType::Lines).
+    // Scale/translate it to outline any axis-aligned box, e.g. an AABB.
+    MeshData CreateWireBox(const glm::vec3& color);
+
     // Line grid on the XZ plane (draw with PrimitiveType::Lines), spanning
     // [-halfExtent, halfExtent] * spacing. The center lines are colored as the
     // X and Z axes.

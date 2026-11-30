@@ -1,0 +1,50 @@
+#pragma once
+
+#include "graphics/Material.h"
+#include "graphics/Mesh.h"
+#include "graphics/ModelData.h"
+#include "math/AABB.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+// A model on the GPU: one or more meshes, each drawn with one of the model's
+// materials, plus its bounding box in object space.
+// Move-only (it owns Meshes).
+class Model
+{
+public:
+    struct Submesh
+    {
+        Mesh mesh;
+        std::uint32_t materialIndex = 0;
+    };
+
+    // Uploads CPU-side model data. Computes bounds from the vertex positions.
+    // Guarantees at least one material; invalid material indices fall back to 0.
+    bool Create(const ModelData& data);
+
+    const std::string& GetName() const { return m_Name; }
+
+    const std::vector<Submesh>& GetSubmeshes() const { return m_Submeshes; }
+    const Material& GetMaterial(std::uint32_t index) const;
+
+    // bounds in object space (before the scene object's transform)
+    const AABB& GetBounds() const { return m_Bounds; }
+
+    std::size_t GetVertexCount() const { return m_VertexCount; }
+    std::size_t GetTriangleCount() const { return m_TriangleCount; }
+
+private:
+    std::string m_Name;
+
+    std::vector<Submesh> m_Submeshes;
+    std::vector<Material> m_Materials;
+
+    AABB m_Bounds;
+
+    std::size_t m_VertexCount = 0;
+    std::size_t m_TriangleCount = 0;
+};

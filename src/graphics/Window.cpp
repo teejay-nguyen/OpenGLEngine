@@ -92,7 +92,7 @@ void Window::Update()
     // clear last frame's input, then let the callbacks accumulate this frame's
     m_MouseDelta = glm::vec2(0.0f);
     m_ScrollDelta = 0.0f;
-    m_ResetKeyPressed = false;
+    m_KeysPressed.fill(false);
 
     glfwPollEvents();
 }
@@ -134,12 +134,8 @@ bool Window::IsMouseButtonDown(MouseButton button) const
 
 bool Window::WasKeyPressed(Key key) const
 {
-    switch (key)
-    {
-        case Key::R: return m_ResetKeyPressed;
-    }
-
-    return false;
+    const auto index = static_cast<std::size_t>(key);
+    return index < m_KeysPressed.size() && m_KeysPressed[index];
 }
 
 void Window::ProcessInput()
@@ -200,8 +196,18 @@ void Window::KeyCallback(GLFWwindow* window, int key, int scancode, int action, 
         return;
     }
 
-    if (key == GLFW_KEY_R)
+    // GLFW key code -> engine Key
+    Key engineKey = Key::Count;
+
+    switch (key)
     {
-        self->m_ResetKeyPressed = true;
+        case GLFW_KEY_R: engineKey = Key::R; break;
+        case GLFW_KEY_B: engineKey = Key::B; break;
+        default: break;
+    }
+
+    if (engineKey != Key::Count)
+    {
+        self->m_KeysPressed[static_cast<std::size_t>(engineKey)] = true;
     }
 }

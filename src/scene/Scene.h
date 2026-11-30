@@ -1,0 +1,62 @@
+#pragma once
+
+#include "graphics/Model.h"
+#include "math/AABB.h"
+#include "scene/Light.h"
+#include "scene/Transform.h"
+
+#include <cstddef>
+#include <memory>
+#include <string>
+#include <vector>
+
+// An instance of a model placed in the world. Many objects can share one Model
+// (the GPU data is stored once; each object only adds a transform).
+struct SceneObject
+{
+    std::string name;
+    const Model* model = nullptr;
+    Transform transform;
+};
+
+// Everything that gets drawn: the models (assets), the objects that place
+// them in the world, and the lighting.
+class Scene
+{
+public:
+    Scene() = default;
+
+    // Objects hold raw pointers to models owned here; copying would leave
+    // them pointing into the original Scene.
+    Scene(const Scene&) = delete;
+    Scene& operator=(const Scene&) = delete;
+
+    // Takes ownership of a model. The returned pointer stays valid for the
+    // Scene's lifetime (models live behind unique_ptr, so the vector can grow).
+    const Model* AddModel(std::unique_ptr<Model> model);
+
+    // Places a model in the world. Returns the object's index.
+    std::size_t AddObject(std::string name, const Model* model, const Transform& transform = {});
+
+    std::vector<SceneObject>& GetObjects() { return m_Objects; }
+    const std::vector<SceneObject>& GetObjects() const { return m_Objects; }
+
+    // one object's model bounds, moved into world space by its transform
+    static AABB GetWorldBounds(const SceneObject& object);
+
+    // bounds of every object in the scene (invalid if the scene is empty)
+    AABB GetWorldBounds() const;
+
+    DirectionalLight& GetLight() { return m_Light; }
+    const DirectionalLight& GetLight() const { return m_Light; }
+
+    HemisphereAmbient& GetAmbient() { return m_Ambient; }
+    const HemisphereAmbient& GetAmbient() const { return m_Ambient; }
+
+private:
+    std::vector<std::unique_ptr<Model>> m_Models;
+    std::vector<SceneObject> m_Objects;
+
+    DirectionalLight m_Light;
+    HemisphereAmbient m_Ambient;
+};

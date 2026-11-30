@@ -112,6 +112,34 @@ namespace Primitives
         return data;
     }
 
+    MeshData CreateWireBox(const glm::vec3& color)
+    {
+        const glm::vec3 up { 0.0f, 1.0f, 0.0f }; // unused by the unlit shader
+
+        MeshData data;
+
+        // the 8 corners: bit 0 = x, bit 1 = y, bit 2 = z (0 -> -0.5, 1 -> +0.5)
+        for (int i = 0; i < 8; ++i)
+        {
+            const glm::vec3 corner {
+                (i & 1) ? 0.5f : -0.5f,
+                (i & 2) ? 0.5f : -0.5f,
+                (i & 4) ? 0.5f : -0.5f
+            };
+
+            data.vertices.push_back({ corner, up, color });
+        }
+
+        // 12 edges as index pairs: corners that differ in exactly one bit
+        data.indices = {
+            0, 1,  2, 3,  4, 5,  6, 7, // edges along X
+            0, 2,  1, 3,  4, 6,  5, 7, // edges along Y
+            0, 4,  1, 5,  2, 6,  3, 7  // edges along Z
+        };
+
+        return data;
+    }
+
     MeshData CreateGrid(
         int halfExtent,
         float spacing,

@@ -114,7 +114,7 @@ Application
 - [x] Shader uniforms + transform system
 - [x] Orbit camera (left drag: orbit, right/middle drag: pan, scroll: zoom, R: reset)
 - [x] Normals + basic lighting (Blinn-Phong, directional light, hemisphere ambient, sRGB output)
-- [ ] CPU mesh data / GPU mesh split, Model class
+- [x] CPU mesh data / GPU mesh split, Model class (submeshes, materials, bounds; B: show bounds)
 - [ ] OBJ loader (hand-written)
 - [ ] STL loader (hand-written, ASCII + binary)
 - [ ] Auto-framing (bounding boxes, camera fit, up-axis)

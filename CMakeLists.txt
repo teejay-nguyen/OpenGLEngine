@@ -18,9 +18,11 @@ add_executable(GraphicsEngine
     src/graphics/Shader.cpp
     src/graphics/Mesh.cpp
     src/graphics/Primitives.cpp
+    src/graphics/Model.cpp
 
     src/scene/Transform.cpp
     src/scene/OrbitCamera.cpp
+    src/scene/Scene.cpp
 
     external/glad/src/glad.c
 )
