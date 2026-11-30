@@ -111,6 +111,18 @@ Application
   
 </details>
 
+### OBJ Loading
+
+<details>
+  <summary></summary>
+  
+  Models loaded from hand-written OBJ parsing: a torus with generated smooth normals (no seam across its UV wrap), a hexagonal prism with n-gon caps and two materials, and a pyramid with explicit normals and vertex colors. Second image shows the bounds overlay.
+
+  <img src="docs/images/m6.png" width="400" alt="Torus, hexagonal prism and vertex-colored pyramid loaded from OBJ files">
+  <img src="docs/images/m6_bounds.png" width="400" alt="Same OBJ models with bounding boxes drawn">
+  
+</details>
+
 ---
 
 ## Planned Roadmap
