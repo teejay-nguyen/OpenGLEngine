@@ -123,6 +123,18 @@ Application
   
 </details>
 
+### STL Loading
+
+<details>
+  <summary></summary>
+  
+  STL models alongside the OBJ ones: a binary pawn (header starting with "solid") whose welded vertices and 30° crease angle give a smooth body with sharp base and collar edges, and an ASCII gear with only hard edges. Second image shows the bounds overlay.
+
+  <img src="docs/images/m7.png" width="400" alt="Pawn and gear loaded from STL files next to the OBJ models">
+  <img src="docs/images/m7_bounds.png" width="400" alt="Same scene with bounding boxes drawn">
+  
+</details>
+
 ---
 
 ## Planned Roadmap
