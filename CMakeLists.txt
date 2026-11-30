@@ -17,6 +17,7 @@ add_executable(GraphicsEngine
     src/graphics/Renderer.cpp
     src/graphics/Shader.cpp
     src/graphics/Mesh.cpp
+    src/graphics/Primitives.cpp
 
     src/scene/Transform.cpp
     src/scene/OrbitCamera.cpp

@@ -89,6 +89,11 @@ bool Mesh::Create(const std::vector<Vertex>& vertices, PrimitiveType primitiveTy
     return Create(vertices, {}, primitiveType);
 }
 
+bool Mesh::Create(const MeshData& data, PrimitiveType primitiveType)
+{
+    return Create(data.vertices, data.indices, primitiveType);
+}
+
 bool Mesh::Create(
     const std::vector<Vertex>& vertices,
     const std::vector<std::uint32_t>& indices,
@@ -166,9 +171,21 @@ bool Mesh::Create(
 
     glEnableVertexAttribArray(0);
 
-    // Color attribute
+    // Normal attribute
     glVertexAttribPointer(
         1,
+        3,
+        GL_FLOAT,
+        GL_FALSE,
+        sizeof(Vertex),
+        (void*)offsetof(Vertex, normal)
+    );
+
+    glEnableVertexAttribArray(1);
+
+    // Color attribute
+    glVertexAttribPointer(
+        2,
         3,
         GL_FLOAT,
         GL_FALSE,
@@ -176,7 +193,7 @@ bool Mesh::Create(
         (void*)offsetof(Vertex, color)
     );
 
-    glEnableVertexAttribArray(1);
+    glEnableVertexAttribArray(2);
 
     // Unbind the VAO *first*: unbinding the EBO while the VAO is still bound
     // would remove the index buffer from the VAO.

@@ -102,7 +102,7 @@ Application
 - [x] Index buffers (EBOs)
 - [x] Shader uniforms + transform system
 - [x] Orbit camera (left drag: orbit, right/middle drag: pan, scroll: zoom, R: reset)
-- [ ] Normals + basic lighting
+- [x] Normals + basic lighting (Blinn-Phong, directional light, hemisphere ambient, sRGB output)
 - [ ] CPU mesh data / GPU mesh split, Model class
 - [ ] OBJ loader (hand-written)
 - [ ] STL loader (hand-written, ASCII + binary)

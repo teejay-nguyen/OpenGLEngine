@@ -1,5 +1,6 @@
 #pragma once
 
+#include "MeshData.h"
 #include "Vertex.h"
 
 #include <cstdint>
@@ -35,6 +36,12 @@ public:
     bool Create(
         const std::vector<Vertex>& vertices,
         const std::vector<std::uint32_t>& indices,
+        PrimitiveType primitiveType = PrimitiveType::Triangles
+    );
+
+    // Uploads CPU-side geometry (indexed if data.indices is non-empty).
+    bool Create(
+        const MeshData& data,
         PrimitiveType primitiveType = PrimitiveType::Triangles
     );
 

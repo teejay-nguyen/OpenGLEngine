@@ -2,14 +2,23 @@
 
 #include "graphics/Shader.h"
 #include "graphics/Mesh.h"
+#include "scene/Light.h"
 #include "scene/OrbitCamera.h"
 #include "scene/Transform.h"
 
-#include <array>
+#include <glm/vec3.hpp>
+
+#include <vector>
 
 class Renderer
 {
 public:
+    Renderer() = default;
+
+    // Demo objects hold pointers to the meshes owned here, so the Renderer must not move.
+    Renderer(const Renderer&) = delete;
+    Renderer& operator=(const Renderer&) = delete;
+
     bool Initialize();
 
     // advances the demo scene (temporary until a real Scene exists)
@@ -25,16 +34,28 @@ public:
     void EndFrame();
 
 private:
-    // builds a (2 * halfExtent) x (2 * halfExtent) line grid on the XZ plane
-    bool CreateGrid(int halfExtent, float spacing);
+    // A mesh placed in the world with a color. Temporary stand-in for the
+    // Model / scene classes coming in milestone 5.
+    struct DemoObject
+    {
+        const Mesh* mesh = nullptr;
+        Transform transform;
+        glm::vec3 baseColor { 1.0f }; // linear RGB
+    };
 
 private:
-    Shader m_Shader;
+    Shader m_LitShader;   // Blinn-Phong lighting, for triangle meshes
+    Shader m_UnlitShader; // vertex color only, for lines
 
-    // ground reference grid + X/Z axes
+    // ground reference grid + X/Z axes (unlit)
     Mesh m_Grid;
 
-    // One mesh on the GPU, drawn several times with different model matrices
-    Mesh m_Cube;
-    std::array<Transform, 2> m_CubeTransforms;
+    // shared geometry, drawn by any number of DemoObjects
+    Mesh m_CubeMesh;
+    Mesh m_SphereMesh;
+
+    std::vector<DemoObject> m_Objects;
+
+    DirectionalLight m_Light;
+    HemisphereAmbient m_Ambient;
 };

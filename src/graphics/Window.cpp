@@ -39,6 +39,10 @@ bool Window::Create(int width, int height, const char* title)
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
+    // ask for a framebuffer that can encode linear shader output to sRGB
+    // (enabled with GL_FRAMEBUFFER_SRGB in Renderer)
+    glfwWindowHint(GLFW_SRGB_CAPABLE, GLFW_TRUE);
+
 #ifndef NDEBUG
     // debug contexts report errors through glDebugMessageCallback (see Renderer)
     glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GLFW_TRUE);

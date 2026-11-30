@@ -145,6 +145,11 @@ void Shader::SetVec4(const std::string& name, const glm::vec4& value) const
     glProgramUniform4fv(m_ID, GetUniformLocation(name), 1, glm::value_ptr(value));
 }
 
+void Shader::SetMat3(const std::string& name, const glm::mat3& value) const
+{
+    glProgramUniformMatrix3fv(m_ID, GetUniformLocation(name), 1, GL_FALSE, glm::value_ptr(value));
+}
+
 void Shader::SetMat4(const std::string& name, const glm::mat4& value) const
 {
     // GLM matrices are column-major like OpenGL's, so no transpose is needed
