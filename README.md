@@ -97,6 +97,18 @@ Application
   
 </details>
 
+### Models, Scene & Bounds
+
+<details>
+  <summary></summary>
+  
+  Scene built from Models (shared GPU data, multi-material submeshes), then with the bounds overlay (B): per-object world AABBs in yellow, whole-scene AABB in white.
+
+  <img src="docs/images/m5.png" width="400" alt="Scene of models: cubes, sphere, slab and a two-material totem">
+  <img src="docs/images/m5_bounds.png" width="400" alt="Same scene with per-object and scene bounding boxes drawn">
+  
+</details>
+
 ---
 
 ## Planned Roadmap
