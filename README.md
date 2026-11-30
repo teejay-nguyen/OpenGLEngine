@@ -86,6 +86,17 @@ Application
   
 </details>
 
+### Lighting
+
+<details>
+  <summary></summary>
+  
+  Blinn-Phong with a directional light and hemisphere ambient: flat-shaded cubes, a smooth-shaded sphere, and a non-uniformly scaled box lit correctly via the normal matrix.
+
+  <img src="docs/images/m4.png" width="400" alt="Lit cubes, sphere and box on a ground grid">
+  
+</details>
+
 ---
 
 ## Planned Roadmap
