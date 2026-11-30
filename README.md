@@ -135,6 +135,19 @@ Application
   
 </details>
 
+### Auto-Framing
+
+<details>
+  <summary></summary>
+  
+  The camera frames the scene on startup (R resets the angle and frames, F frames from the current angle), with near/far planes fitted each frame and the grid scaled in powers of 10. STL files are treated as Z-up, so the pawn stands upright without a manual rotation. Second image: U flips the gear's up axis and sets it back on the grid. Third: a 1.3 mm pawn, a 1.3 km pawn and one 5 km from the origin, each framed the same way.
+
+  <img src="docs/images/m8.png" width="400" alt="Scene framed automatically with fitted clip planes">
+  <img src="docs/images/m8_upaxis.png" width="400" alt="Gear flipped from Z-up to Y-up and placed on the grid">
+  <img src="docs/images/m8_scale_tests.png" width="400" alt="Tiny, huge and far-away pawns framed identically">
+  
+</details>
+
 ---
 
 ## Planned Roadmap
