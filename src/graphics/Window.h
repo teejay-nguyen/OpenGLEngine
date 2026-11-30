@@ -17,8 +17,10 @@ enum class MouseButton
 
 enum class Key
 {
-    R, // reset camera
+    R, // reset view (default angle, framed)
+    F, // frame the scene from the current angle
     B, // toggle bounds overlay
+    U, // flip the up axis of the last added object
 
     Count // number of keys (not a key)
 };

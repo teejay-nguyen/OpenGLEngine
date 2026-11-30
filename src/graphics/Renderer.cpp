@@ -6,6 +6,8 @@
 #include <glad/glad.h>
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <algorithm>
+#include <cmath>
 #include <iostream>
 
 namespace
@@ -48,6 +50,47 @@ namespace
         }
     }
 
+    // the grid mesh is built with unit spacing and scaled per frame
+    constexpr int kGridHalfExtent = 10;
+
+    // Grid cell size: the power of 10 at or below the scene's largest dimension,
+    // so a 3 m scene gets 1 m cells and a 40 mm part gets 10 mm cells.
+    float ComputeGridSpacing(const AABB& sceneBounds)
+    {
+        if (!sceneBounds.IsValid())
+        {
+            return 1.0f;
+        }
+
+        const glm::vec3 size = sceneBounds.GetSize();
+        const float largest = std::max({ size.x, size.y, size.z });
+
+        if (largest <= 0.0f)
+        {
+            return 1.0f;
+        }
+
+        return std::pow(10.0f, std::floor(std::log10(largest)));
+    }
+
+    // Near/far planes that just enclose what can be seen. Depth buffer precision
+    // depends on the far/near ratio, so fixed planes (0.01 .. 1000) would waste it
+    // on small models and clip large ones.
+    void ComputeClipPlanes(const glm::vec3& cameraPosition, const AABB& visibleBounds,
+        float& nearPlane, float& farPlane)
+    {
+        const float radius = visibleBounds.GetRadius();
+        const float distance = glm::length(cameraPosition - visibleBounds.GetCenter());
+
+        farPlane = (distance + radius) * 1.05f;
+
+        // in front of the bounding sphere if the camera is outside it
+        nearPlane = std::max(distance - radius, 0.0f) * 0.95f;
+
+        // keep far/near <= 10^4: plenty for a 24-bit depth buffer
+        nearPlane = std::max(nearPlane, farPlane * 1e-4f);
+    }
+
     // Normals must be transformed by the inverse-transpose of the model matrix:
     // with non-uniform scale, the plain model matrix would tilt them off the surface.
     glm::mat3 ComputeNormalMatrix(const glm::mat4& model)
@@ -71,7 +114,7 @@ bool Renderer::Initialize()
     }
 
     const MeshData grid = Primitives::CreateGrid(
-        10,
+        kGridHalfExtent,
         1.0f,
         SrgbToLinear({ 0.35f, 0.38f, 0.42f }), // grid lines
         SrgbToLinear({ 0.85f, 0.25f, 0.25f }), // X axis
@@ -118,8 +161,21 @@ void Renderer::BeginFrame()
 
 void Renderer::Render(const Scene& scene, const OrbitCamera& camera, float aspectRatio)
 {
+    const AABB sceneBounds = scene.GetWorldBounds();
+    const float gridSpacing = ComputeGridSpacing(sceneBounds);
+
+    // everything that can be visible: the scene plus the grid square on y = 0
+    const float gridExtent = kGridHalfExtent * gridSpacing;
+    AABB visibleBounds = sceneBounds;
+    visibleBounds.Expand(glm::vec3(-gridExtent, 0.0f, -gridExtent));
+    visibleBounds.Expand(glm::vec3(gridExtent, 0.0f, gridExtent));
+
+    float nearPlane = 0.0f;
+    float farPlane = 0.0f;
+    ComputeClipPlanes(camera.GetPosition(), visibleBounds, nearPlane, farPlane);
+
     const glm::mat4 view = camera.GetViewMatrix();
-    const glm::mat4 projection = camera.GetProjectionMatrix(aspectRatio);
+    const glm::mat4 projection = camera.GetProjectionMatrix(aspectRatio, nearPlane, farPlane);
 
     // per-frame uniforms for both shaders
     m_UnlitShader.SetMat4("uView", view);
@@ -129,7 +185,7 @@ void Renderer::Render(const Scene& scene, const OrbitCamera& camera, float aspec
     m_LitShader.SetMat4("uProjection", projection);
     m_LitShader.SetVec3("uCameraPosition", camera.GetPosition());
 
-    DrawGrid();
+    DrawGrid(gridSpacing);
     DrawModels(scene);
 
     if (m_ShowBounds)
@@ -143,9 +199,9 @@ void Renderer::EndFrame()
 
 }
 
-void Renderer::DrawGrid()
+void Renderer::DrawGrid(float spacing)
 {
-    m_UnlitShader.SetMat4("uModel", glm::mat4(1.0f));
+    m_UnlitShader.SetMat4("uModel", glm::scale(glm::mat4(1.0f), glm::vec3(spacing)));
     m_UnlitShader.SetVec3("uTint", glm::vec3(1.0f));
 
     m_UnlitShader.Bind();
@@ -175,7 +231,7 @@ void Renderer::DrawModels(const Scene& scene)
         }
 
         // per object: transform
-        const glm::mat4 model = object.transform.GetMatrix();
+        const glm::mat4 model = object.GetWorldMatrix();
 
         m_LitShader.SetMat4("uModel", model);
         m_LitShader.SetMat3("uNormalMatrix", ComputeNormalMatrix(model));

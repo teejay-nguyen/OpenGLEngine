@@ -41,6 +41,17 @@ struct AABB
     // radius of the sphere that encloses the box (half its diagonal)
     float GetRadius() const { return glm::length(GetSize()) * 0.5f; }
 
+    std::array<glm::vec3, 8> GetCorners() const
+    {
+        return
+        {{
+            { min.x, min.y, min.z }, { max.x, min.y, min.z },
+            { min.x, max.y, min.z }, { max.x, max.y, min.z },
+            { min.x, min.y, max.z }, { max.x, min.y, max.z },
+            { min.x, max.y, max.z }, { max.x, max.y, max.z },
+        }};
+    }
+
     // Box enclosing this box after a transform. Rotation makes the result
     // larger than a tight fit (the 8 corners are transformed, then re-boxed),
     // but it is cheap and always conservative.
@@ -53,15 +64,7 @@ struct AABB
             return result;
         }
 
-        const std::array<glm::vec3, 8> corners
-        {{
-            { min.x, min.y, min.z }, { max.x, min.y, min.z },
-            { min.x, max.y, min.z }, { max.x, max.y, min.z },
-            { min.x, min.y, max.z }, { max.x, min.y, max.z },
-            { min.x, max.y, max.z }, { max.x, max.y, max.z },
-        }};
-
-        for (const glm::vec3& corner : corners)
+        for (const glm::vec3& corner : GetCorners())
         {
             result.Expand(glm::vec3(transform * glm::vec4(corner, 1.0f)));
         }

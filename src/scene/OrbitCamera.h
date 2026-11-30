@@ -1,6 +1,10 @@
 #pragma once
 
+#include "math/AABB.h"
+
 #include <glm/glm.hpp>
+
+#include <vector>
 
 // A camera that orbits a target point, like the viewport in Blender or a CAD viewer.
 //
@@ -25,18 +29,29 @@ public:
     // Move toward/away from the target. Positive = zoom in.
     void Zoom(float scrollSteps);
 
-    // Back to the default view.
-    void Reset();
+    // Back to the default viewing angle (target and distance are kept).
+    void ResetOrientation();
 
-    // Point the camera at a new target from a given distance (used later for auto-framing).
+    // Point the camera at a new target from a given distance.
     void SetTarget(const glm::vec3& target, float distance);
+
+    // Auto-framing: keeps the current viewing angle and moves to the closest position
+    // from which every point is on screen, centered. Also scales the zoom limits to
+    // the size of what is framed. Does nothing for an empty list.
+    void Frame(const std::vector<glm::vec3>& points, float aspectRatio);
+
+    // convenience: frames the 8 corners of a box
+    void Frame(const AABB& bounds, float aspectRatio);
 
     glm::vec3 GetPosition() const;
     const glm::vec3& GetTarget() const { return m_Target; }
     float GetDistance() const { return m_Distance; }
 
     glm::mat4 GetViewMatrix() const;
-    glm::mat4 GetProjectionMatrix(float aspectRatio) const;
+    float GetFieldOfView() const { return m_FieldOfView; }
+
+    // Near/far planes are chosen per frame by the renderer to fit the scene.
+    glm::mat4 GetProjectionMatrix(float aspectRatio, float nearPlane, float farPlane) const;
 
 private:
     // camera basis vectors in world space
@@ -51,12 +66,10 @@ private:
     float m_Pitch = 25.0f;
 
     float m_FieldOfView = 45.0f; // vertical, degrees
-    float m_NearPlane = 0.01f;
-    float m_FarPlane = 1000.0f;
 
     // tuning
     float m_OrbitSensitivity = 0.3f; // degrees per pixel
     float m_ZoomFactor = 0.9f;       // distance multiplier per scroll step
-    float m_MinDistance = 0.05f;
+    float m_MinDistance = 0.05f; // both rescaled by Frame()
     float m_MaxDistance = 500.0f;
 };

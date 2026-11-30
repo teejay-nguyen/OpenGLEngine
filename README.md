@@ -150,12 +150,12 @@ Application
 - [x] Engineering cleanup (vcpkg manifest, move-only GPU resources, GL debug output)
 - [x] Index buffers (EBOs)
 - [x] Shader uniforms + transform system
-- [x] Orbit camera (left drag: orbit, right/middle drag: pan, scroll: zoom, R: reset)
+- [x] Orbit camera (left drag: orbit, right/middle drag: pan, scroll: zoom, R: reset view)
 - [x] Normals + basic lighting (Blinn-Phong, directional light, hemisphere ambient, sRGB output)
 - [x] CPU mesh data / GPU mesh split, Model class (submeshes, materials, bounds; B: show bounds)
 - [x] OBJ loader (hand-written: n-gons, negative indices, smoothing groups, generated normals, vertex colors)
 - [x] STL loader (hand-written, ASCII + binary; vertex welding, crease-angle normals)
-- [ ] Auto-framing (bounding boxes, camera fit, up-axis)
+- [x] Auto-framing (camera fit to bounds, fitted near/far planes, scaled grid, Z-up/Y-up; F: frame, U: flip up axis)
 - [ ] Multiple models in a scene
 - [ ] Texture loading + OBJ materials (.mtl)
 - [ ] File loading UX (command line, drag-and-drop)

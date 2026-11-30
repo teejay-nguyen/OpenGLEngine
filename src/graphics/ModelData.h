@@ -3,6 +3,8 @@
 #include "Material.h"
 #include "MeshData.h"
 
+#include "math/UpAxis.h"
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -23,4 +25,7 @@ struct ModelData
     std::string name;
     std::vector<SubmeshData> submeshes;
     std::vector<Material> materials;
+
+    // the file format's convention; objects placed from this model start with it
+    UpAxis upAxis = UpAxis::Y;
 };

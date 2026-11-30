@@ -34,6 +34,9 @@ public:
     // bounds in object space (before the scene object's transform)
     const AABB& GetBounds() const { return m_Bounds; }
 
+    // the up axis the source file was authored with
+    UpAxis GetUpAxis() const { return m_UpAxis; }
+
     std::size_t GetVertexCount() const { return m_VertexCount; }
     std::size_t GetTriangleCount() const { return m_TriangleCount; }
 
@@ -44,6 +47,7 @@ private:
     std::vector<Material> m_Materials;
 
     AABB m_Bounds;
+    UpAxis m_UpAxis = UpAxis::Y;
 
     std::size_t m_VertexCount = 0;
     std::size_t m_TriangleCount = 0;

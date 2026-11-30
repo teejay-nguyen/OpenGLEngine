@@ -26,8 +26,9 @@ namespace
     //   left drag          -> orbit
     //   right/middle drag  -> pan
     //   scroll             -> zoom
-    //   R                  -> reset view
-    void UpdateCameraFromInput(const Window& window, OrbitCamera& camera)
+    //   R                  -> reset view (default angle, whole scene framed)
+    //   F                  -> frame the whole scene from the current angle
+    void UpdateCameraFromInput(const Window& window, OrbitCamera& camera, const Scene& scene)
     {
         const glm::vec2 mouseDelta = window.GetMouseDelta();
 
@@ -50,7 +51,13 @@ namespace
 
         if (window.WasKeyPressed(Key::R))
         {
-            camera.Reset();
+            camera.ResetOrientation();
+            camera.Frame(scene.GetFramingPoints(), window.GetAspectRatio());
+        }
+
+        if (window.WasKeyPressed(Key::F))
+        {
+            camera.Frame(scene.GetFramingPoints(), window.GetAspectRatio());
         }
     }
 
@@ -161,21 +168,20 @@ namespace
             scene.AddObject("Pyramid", pyramid, t);
         }
 
-        // Both STL files are Z-up (usual for CAD and 3D printing); the engine is Y-up.
-        // Rotating -90 degrees about X maps +Z to +Y. (Auto-detection comes with auto-framing.)
+        // STL files are Z-up (CAD / 3D printing convention). The scene object picks
+        // that up from the model and corrects it, so no manual rotation is needed.
         if (pawn)
         {
             t = {};
             t.position = { -1.1f, 0.0f, 1.9f };
-            t.rotation = { -90.0f, 0.0f, 0.0f };
             scene.AddObject("Pawn", pawn, t);
         }
 
         if (gear)
         {
-            // stood on its edge like a wheel: local Z (its axle) points along world Z
+            // lies flat, as it would on a print bed (press U to flip it to Y-up)
             t = {};
-            t.position = { 0.7f, 0.8f, -2.3f };
+            t.position = { 0.7f, 0.0f, -2.3f };
             scene.AddObject("Gear", gear, t);
         }
 
@@ -202,7 +208,9 @@ void Application::Run()
     if (!BuildDemoScene(scene, spinningObject))
         return;
 
+    // start with everything in view
     OrbitCamera camera;
+    camera.Frame(scene.GetFramingPoints(), window.GetAspectRatio());
 
     double lastTime = window.GetTime();
 
@@ -213,11 +221,22 @@ void Application::Run()
         const float deltaTime = static_cast<float>(currentTime - lastTime);
         lastTime = currentTime;
 
-        UpdateCameraFromInput(window, camera);
+        UpdateCameraFromInput(window, camera, scene);
 
         if (window.WasKeyPressed(Key::B))
         {
             renderer.SetShowBounds(!renderer.GetShowBounds());
+        }
+
+        // Up-axis conventions are only a guess (an OBJ can be Z-up too), so let the
+        // user flip the newest object. It is then set back down on the grid.
+        if (window.WasKeyPressed(Key::U) && !scene.GetObjects().empty())
+        {
+            SceneObject& object = scene.GetObjects().back();
+            object.upAxis = (object.upAxis == UpAxis::Y) ? UpAxis::Z : UpAxis::Y;
+            Scene::PlaceOnGround(object);
+
+            std::cout << "'" << object.name << "' is now " << ToString(object.upAxis) << std::endl;
         }
 
         // demo animation: spinning changes the object's world bounds every frame

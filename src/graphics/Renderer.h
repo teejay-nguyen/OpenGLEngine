@@ -29,7 +29,7 @@ public:
     bool GetShowBounds() const { return m_ShowBounds; }
 
 private:
-    void DrawGrid();
+    void DrawGrid(float spacing);
     void DrawModels(const Scene& scene);
     void DrawBounds(const Scene& scene);
 

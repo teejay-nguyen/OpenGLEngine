@@ -72,6 +72,7 @@ bool Model::Create(const ModelData& data)
     m_Submeshes = std::move(submeshes);
     m_Materials = std::move(materials);
     m_Bounds = bounds;
+    m_UpAxis = data.upAxis;
     m_VertexCount = vertexCount;
     m_TriangleCount = triangleCount;
 

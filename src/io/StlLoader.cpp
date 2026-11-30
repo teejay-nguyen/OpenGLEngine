@@ -470,6 +470,7 @@ namespace
         ModelData model;
         model.name = name;
         model.materials.emplace_back();
+        model.upAxis = UpAxis::Z; // STL comes from CAD / 3D printing, which is Z-up
 
         if (!mesh.indices.empty())
             model.submeshes.push_back({ std::move(mesh), 0 });

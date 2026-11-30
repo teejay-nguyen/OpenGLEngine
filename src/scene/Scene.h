@@ -2,6 +2,7 @@
 
 #include "graphics/Model.h"
 #include "math/AABB.h"
+#include "math/UpAxis.h"
 #include "scene/Light.h"
 #include "scene/Transform.h"
 
@@ -17,6 +18,17 @@ struct SceneObject
     std::string name;
     const Model* model = nullptr;
     Transform transform;
+
+    // How the model's own axes are oriented. Applied before the transform, so the
+    // transform always works in the engine's Y-up space (e.g. rotation.y spins
+    // the object around the vertical axis even for a Z-up STL).
+    UpAxis upAxis = UpAxis::Y;
+
+    // object space -> world space
+    glm::mat4 GetWorldMatrix() const
+    {
+        return transform.GetMatrix() * UpAxisToYUp(upAxis);
+    }
 };
 
 // Everything that gets drawn: the models (assets), the objects that place
@@ -35,7 +47,8 @@ public:
     // Scene's lifetime (models live behind unique_ptr, so the vector can grow).
     const Model* AddModel(std::unique_ptr<Model> model);
 
-    // Places a model in the world. Returns the object's index.
+    // Places a model in the world, with the up axis of the model's file format.
+    // Returns the object's index.
     std::size_t AddObject(std::string name, const Model* model, const Transform& transform = {});
 
     std::vector<SceneObject>& GetObjects() { return m_Objects; }
@@ -46,6 +59,13 @@ public:
 
     // bounds of every object in the scene (invalid if the scene is empty)
     AABB GetWorldBounds() const;
+
+    // Corners of every object's model bounds, in world space. A tighter set of points
+    // to frame than the corners of the scene's AABB (which is mostly empty space).
+    std::vector<glm::vec3> GetFramingPoints() const;
+
+    // Moves an object vertically so the bottom of its world bounds touches y = 0.
+    static void PlaceOnGround(SceneObject& object);
 
     DirectionalLight& GetLight() { return m_Light; }
     const DirectionalLight& GetLight() const { return m_Light; }

@@ -202,7 +202,9 @@ void Window::KeyCallback(GLFWwindow* window, int key, int scancode, int action, 
     switch (key)
     {
         case GLFW_KEY_R: engineKey = Key::R; break;
+        case GLFW_KEY_F: engineKey = Key::F; break;
         case GLFW_KEY_B: engineKey = Key::B; break;
+        case GLFW_KEY_U: engineKey = Key::U; break;
         default: break;
     }
 
