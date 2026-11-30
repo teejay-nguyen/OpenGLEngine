@@ -25,6 +25,8 @@ add_executable(GraphicsEngine
     src/scene/Scene.cpp
 
     src/io/ObjLoader.cpp
+    src/io/StlLoader.cpp
+    src/io/ModelLoader.cpp
 
     external/glad/src/glad.c
 )

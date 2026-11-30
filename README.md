@@ -142,7 +142,7 @@ Application
 - [x] Normals + basic lighting (Blinn-Phong, directional light, hemisphere ambient, sRGB output)
 - [x] CPU mesh data / GPU mesh split, Model class (submeshes, materials, bounds; B: show bounds)
 - [x] OBJ loader (hand-written: n-gons, negative indices, smoothing groups, generated normals, vertex colors)
-- [ ] STL loader (hand-written, ASCII + binary)
+- [x] STL loader (hand-written, ASCII + binary; vertex welding, crease-angle normals)
 - [ ] Auto-framing (bounding boxes, camera fit, up-axis)
 - [ ] Multiple models in a scene
 - [ ] Texture loading + OBJ materials (.mtl)

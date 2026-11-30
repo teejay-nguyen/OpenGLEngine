@@ -5,7 +5,7 @@
 #include "graphics/ModelData.h"
 #include "graphics/Renderer.h"
 #include "graphics/Window.h"
-#include "io/ObjLoader.h"
+#include "io/ModelLoader.h"
 #include "scene/OrbitCamera.h"
 #include "scene/Scene.h"
 
@@ -73,20 +73,20 @@ namespace
         return scene.AddModel(std::move(model));
     }
 
-    // Loads an OBJ file and uploads it. Returns nullptr (after printing why) on failure.
-    // `tints` recolors named materials: until .mtl files are read, every OBJ
-    // material is the default grey.
-    const Model* LoadObjModel(Scene& scene, const std::filesystem::path& path,
+    // Loads a model file (OBJ or STL) and uploads it. Returns nullptr (after printing
+    // why) on failure. `tints` recolors named materials: STL has no materials and
+    // .mtl files are not read yet, so everything starts as the default grey.
+    const Model* LoadModelFile(Scene& scene, const std::filesystem::path& path,
         std::initializer_list<std::pair<const char*, glm::vec3>> tints = {})
     {
         const auto start = std::chrono::steady_clock::now();
 
         std::string error;
-        std::optional<ModelData> data = ObjLoader::Load(path, error);
+        std::optional<ModelData> data = ModelLoader::Load(path, error);
 
         if (!data)
         {
-            std::cerr << "Failed to load OBJ: " << error << std::endl;
+            std::cerr << "Failed to load model: " << error << std::endl;
             return nullptr;
         }
 
@@ -115,15 +115,24 @@ namespace
     bool BuildDemoScene(Scene& scene, std::size_t& spinningObject)
     {
         // quads with v/vt only: normals generated, smooth across the UV seam
-        const Model* torus = LoadObjModel(scene, "assets/models/torus.obj",
+        const Model* torus = LoadModelFile(scene, "assets/models/torus.obj",
             { { "Default", { 0.85f, 0.45f, 0.30f } } });
 
         // n-gon caps, two materials, flat shading ("s off"), negative indices
-        const Model* prism = LoadObjModel(scene, "assets/models/prism.obj",
+        const Model* prism = LoadModelFile(scene, "assets/models/prism.obj",
             { { "Side", { 0.25f, 0.65f, 0.70f } }, { "Cap", { 0.92f, 0.88f, 0.78f } } });
 
         // explicit normals and per-vertex colors
-        const Model* pyramid = LoadObjModel(scene, "assets/models/pyramid.obj");
+        const Model* pyramid = LoadModelFile(scene, "assets/models/pyramid.obj");
+
+        // binary STL (header starts with "solid"): smooth curves and sharp edges
+        // from one crease angle
+        const Model* pawn = LoadModelFile(scene, "assets/models/pawn.stl",
+            { { "Default", { 0.90f, 0.86f, 0.78f } } });
+
+        // ASCII STL: a CAD-style part with only sharp edges
+        const Model* gear = LoadModelFile(scene, "assets/models/gear.stl",
+            { { "Default", { 0.55f, 0.60f, 0.68f } } });
 
         Transform t;
 
@@ -150,6 +159,24 @@ namespace
             t.position = { 1.8f, 0.0f, 0.2f };
             t.rotation = { 0.0f, 30.0f, 0.0f };
             scene.AddObject("Pyramid", pyramid, t);
+        }
+
+        // Both STL files are Z-up (usual for CAD and 3D printing); the engine is Y-up.
+        // Rotating -90 degrees about X maps +Z to +Y. (Auto-detection comes with auto-framing.)
+        if (pawn)
+        {
+            t = {};
+            t.position = { -1.1f, 0.0f, 1.9f };
+            t.rotation = { -90.0f, 0.0f, 0.0f };
+            scene.AddObject("Pawn", pawn, t);
+        }
+
+        if (gear)
+        {
+            // stood on its edge like a wheel: local Z (its axle) points along world Z
+            t = {};
+            t.position = { 0.7f, 0.8f, -2.3f };
+            scene.AddObject("Gear", gear, t);
         }
 
         return !scene.GetObjects().empty();

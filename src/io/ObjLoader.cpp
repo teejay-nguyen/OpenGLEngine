@@ -1,21 +1,19 @@
 #include "ObjLoader.h"
 
+#include "ParseUtils.h"
+
 #include "graphics/Color.h"
 
-#include <glm/geometric.hpp>
-
-#include <charconv>
-#include <cmath>
 #include <cstdint>
-#include <fstream>
 #include <iostream>
 #include <set>
-#include <sstream>
 #include <unordered_map>
 #include <vector>
 
 namespace
 {
+    using namespace ParseUtils;
+
     // ------------------------------------------------------------------
     // Raw file contents (pass 1 output)
     // ------------------------------------------------------------------
@@ -51,100 +49,6 @@ namespace
         std::vector<Material> materials;
     };
 
-    // ------------------------------------------------------------------
-    // Text helpers
-    // ------------------------------------------------------------------
-
-    bool IsSpace(char c)
-    {
-        return c == ' ' || c == '\t' || c == '\r' || c == '\f' || c == '\v';
-    }
-
-    void SkipSpace(std::string_view& text)
-    {
-        while (!text.empty() && IsSpace(text.front()))
-        {
-            text.remove_prefix(1);
-        }
-    }
-
-    std::string_view TrimRight(std::string_view text)
-    {
-        while (!text.empty() && IsSpace(text.back()))
-        {
-            text.remove_suffix(1);
-        }
-
-        return text;
-    }
-
-    // Splits off the next whitespace-separated token (empty at end of line).
-    std::string_view NextToken(std::string_view& text)
-    {
-        SkipSpace(text);
-
-        std::size_t length = 0;
-
-        while (length < text.size() && !IsSpace(text[length]))
-        {
-            ++length;
-        }
-
-        std::string_view token = text.substr(0, length);
-        text.remove_prefix(length);
-        return token;
-    }
-
-    // std::from_chars is locale-independent and much faster than streams,
-    // which matters for files with millions of numbers.
-    bool ParseFloat(std::string_view token, float& out)
-    {
-        if (!token.empty() && token.front() == '+')
-        {
-            token.remove_prefix(1); // from_chars rejects a leading '+'
-        }
-
-        const char* end = token.data() + token.size();
-        auto [ptr, ec] = std::from_chars(token.data(), end, out);
-        return ec == std::errc() && ptr == end && !token.empty();
-    }
-
-    bool ParseInt(std::string_view token, int& out)
-    {
-        if (!token.empty() && token.front() == '+')
-        {
-            token.remove_prefix(1);
-        }
-
-        const char* end = token.data() + token.size();
-        auto [ptr, ec] = std::from_chars(token.data(), end, out);
-        return ec == std::errc() && ptr == end && !token.empty();
-    }
-
-    // Reads up to `maxCount` floats from the rest of a line. Returns how many were read,
-    // or -1 if a token is not a number.
-    int ParseFloats(std::string_view rest, float* out, int maxCount)
-    {
-        int count = 0;
-
-        for (std::string_view token = NextToken(rest); !token.empty(); token = NextToken(rest))
-        {
-            if (count == maxCount)
-            {
-                break; // extra components are ignored
-            }
-
-            if (!ParseFloat(token, out[count]))
-            {
-                return -1;
-            }
-
-            ++count;
-        }
-
-        return count;
-    }
-
     // OBJ indices are 1-based; negative ones count back from the most recent element.
     bool ResolveIndex(int raw, std::size_t count, int& out)
     {
@@ -161,19 +65,6 @@ namespace
         }
 
         return false; // 0 or out of range
-    }
-
-    glm::vec3 SafeNormalize(const glm::vec3& v)
-    {
-        const float lengthSquared = glm::dot(v, v);
-
-        // degenerate (zero-area) faces have no direction; pick "up" rather than NaN
-        if (lengthSquared < 1e-24f)
-        {
-            return { 0.0f, 1.0f, 0.0f };
-        }
-
-        return v / std::sqrt(lengthSquared);
     }
 
     // ------------------------------------------------------------------
@@ -663,18 +554,13 @@ namespace ObjLoader
 
     std::optional<ModelData> Load(const std::filesystem::path& path, std::string& error)
     {
-        std::ifstream file(path, std::ios::binary);
+        std::string text;
 
-        if (!file)
+        if (!ReadFile(path, text))
         {
             error = "could not open '" + path.string() + "'";
             return std::nullopt;
         }
-
-        // read the whole file at once; parsing works on views into this buffer
-        std::ostringstream buffer;
-        buffer << file.rdbuf();
-        const std::string text = buffer.str();
 
         return Parse(text, path.filename().string(), error);
     }
