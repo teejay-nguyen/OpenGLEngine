@@ -3,15 +3,20 @@
 #include "graphics/Color.h"
 #include "graphics/Model.h"
 #include "graphics/ModelData.h"
-#include "graphics/Primitives.h"
 #include "graphics/Renderer.h"
 #include "graphics/Window.h"
+#include "io/ObjLoader.h"
 #include "scene/OrbitCamera.h"
 #include "scene/Scene.h"
 
+#include <chrono>
 #include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <initializer_list>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -49,25 +54,8 @@ namespace
         }
     }
 
-    Material MakeMaterial(std::string name, const glm::vec3& srgbColor)
-    {
-        Material material;
-        material.name = std::move(name);
-        material.baseColor = SrgbToLinear(srgbColor);
-        return material;
-    }
-
-    // Moves every vertex of a mesh (used to stack primitives inside one model).
-    void Translate(MeshData& mesh, const glm::vec3& offset)
-    {
-        for (Vertex& vertex : mesh.vertices)
-        {
-            vertex.position += offset;
-        }
-    }
-
     // Uploads CPU model data and hands it to the scene.
-    // This is the same path loaded OBJ/STL files will take.
+    // Every model takes this path, whether built in code or loaded from a file.
     const Model* AddModel(Scene& scene, const ModelData& data)
     {
         auto model = std::make_unique<Model>();
@@ -85,94 +73,86 @@ namespace
         return scene.AddModel(std::move(model));
     }
 
-    // Single-submesh model from one primitive and one color.
-    const Model* AddPrimitiveModel(Scene& scene, std::string name, MeshData mesh, const glm::vec3& srgbColor)
+    // Loads an OBJ file and uploads it. Returns nullptr (after printing why) on failure.
+    // `tints` recolors named materials: until .mtl files are read, every OBJ
+    // material is the default grey.
+    const Model* LoadObjModel(Scene& scene, const std::filesystem::path& path,
+        std::initializer_list<std::pair<const char*, glm::vec3>> tints = {})
     {
-        ModelData data;
-        data.name = std::move(name);
-        data.materials.push_back(MakeMaterial(data.name, srgbColor));
-        data.submeshes.push_back({ std::move(mesh), 0 });
+        const auto start = std::chrono::steady_clock::now();
 
-        return AddModel(scene, data);
-    }
+        std::string error;
+        std::optional<ModelData> data = ObjLoader::Load(path, error);
 
-    // Temporary demo content until models can be loaded from files.
-    // Returns the index of the object to spin, or false on failure.
-    bool BuildDemoScene(Scene& scene, std::size_t& spinningObject)
-    {
-        const glm::vec3 white { 1.0f };
-
-        const Model* greyCube = AddPrimitiveModel(scene, "Grey Cube",
-            Primitives::CreateCube(1.0f, white), { 0.80f, 0.80f, 0.82f });
-
-        const Model* blueSphere = AddPrimitiveModel(scene, "Blue Sphere",
-            Primitives::CreateSphere(0.5f, 48, 24, white), { 0.25f, 0.55f, 0.95f });
-
-        const Model* orangeCube = AddPrimitiveModel(scene, "Orange Cube",
-            Primitives::CreateCube(1.0f, white), { 0.95f, 0.55f, 0.20f });
-
-        const Model* greenCube = AddPrimitiveModel(scene, "Green Cube",
-            Primitives::CreateCube(1.0f, white), { 0.55f, 0.80f, 0.45f });
-
-        // One model, two submeshes with different materials: a cube base with
-        // a sphere on top (exercises the multi-material path OBJ files use).
-        ModelData totemData;
-        totemData.name = "Totem";
-        totemData.materials.push_back(MakeMaterial("Base", { 0.65f, 0.20f, 0.25f }));
-        totemData.materials.push_back(MakeMaterial("Orb", { 0.95f, 0.80f, 0.30f }));
-
-        MeshData base = Primitives::CreateCube(0.8f, white);
-        Translate(base, { 0.0f, 0.4f, 0.0f });
-
-        MeshData orb = Primitives::CreateSphere(0.3f, 32, 16, white);
-        Translate(orb, { 0.0f, 1.1f, 0.0f });
-
-        totemData.submeshes.push_back({ std::move(base), 0 });
-        totemData.submeshes.push_back({ std::move(orb), 1 });
-
-        const Model* totem = AddModel(scene, totemData);
-
-        if (!greyCube || !blueSphere || !orangeCube || !greenCube || !totem)
+        if (!data)
         {
-            return false;
+            std::cerr << "Failed to load OBJ: " << error << std::endl;
+            return nullptr;
         }
 
-        // Place objects. Positions rest each one on the grid (y = half its height).
+        const auto elapsed = std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - start);
+
+        std::cout << "Loaded '" << path.string() << "' in " << elapsed.count() << " ms" << std::endl;
+
+        // CPU-side data can still be edited freely before it goes to the GPU
+        for (const auto& [name, srgbColor] : tints)
+        {
+            for (Material& material : data->materials)
+            {
+                if (material.name == name)
+                {
+                    material.baseColor = SrgbToLinear(srgbColor);
+                }
+            }
+        }
+
+        return AddModel(scene, *data);
+    }
+
+    // Temporary demo content until files can be chosen at runtime.
+    // Returns false if nothing could be loaded; `spinningObject` is the object to animate.
+    bool BuildDemoScene(Scene& scene, std::size_t& spinningObject)
+    {
+        // quads with v/vt only: normals generated, smooth across the UV seam
+        const Model* torus = LoadObjModel(scene, "assets/models/torus.obj",
+            { { "Default", { 0.85f, 0.45f, 0.30f } } });
+
+        // n-gon caps, two materials, flat shading ("s off"), negative indices
+        const Model* prism = LoadObjModel(scene, "assets/models/prism.obj",
+            { { "Side", { 0.25f, 0.65f, 0.70f } }, { "Cap", { 0.92f, 0.88f, 0.78f } } });
+
+        // explicit normals and per-vertex colors
+        const Model* pyramid = LoadObjModel(scene, "assets/models/pyramid.obj");
+
         Transform t;
 
-        t = {};
-        t.position = { -1.3f, 0.5f, 0.0f };
-        t.rotation = { 0.0f, 20.0f, 0.0f };
-        scene.AddObject("Grey Cube", greyCube, t);
+        if (torus)
+        {
+            // standing up, resting on the grid (outer radius 0.95)
+            t = {};
+            t.position = { 0.0f, 0.95f, 0.0f };
+            t.rotation = { 90.0f, 0.0f, 0.0f };
+            spinningObject = scene.AddObject("Torus", torus, t);
+        }
 
-        t = {};
-        t.position = { 0.0f, 0.5f, 0.0f };
-        scene.AddObject("Blue Sphere", blueSphere, t);
+        if (prism)
+        {
+            t = {};
+            t.position = { -1.8f, 0.0f, 0.2f };
+            t.rotation = { 0.0f, 15.0f, 0.0f };
+            scene.AddObject("Prism", prism, t);
+        }
 
-        // the same orange model placed twice: GPU data is shared
-        t = {};
-        t.position = { 1.2f, 0.3f, 0.0f };
-        t.scale = glm::vec3(0.6f);
-        spinningObject = scene.AddObject("Orange Cube A", orangeCube, t);
+        if (pyramid)
+        {
+            t = {};
+            t.position = { 1.8f, 0.0f, 0.2f };
+            t.rotation = { 0.0f, 30.0f, 0.0f };
+            scene.AddObject("Pyramid", pyramid, t);
+        }
 
-        t = {};
-        t.position = { 1.4f, 0.3f, -1.3f };
-        t.scale = glm::vec3(0.6f);
-        t.rotation = { 0.0f, 40.0f, 0.0f };
-        scene.AddObject("Orange Cube B", orangeCube, t);
-
-        // non-uniform scale: only lights correctly thanks to the normal matrix
-        t = {};
-        t.position = { 0.0f, 0.15f, 1.3f };
-        t.scale = { 2.0f, 0.3f, 0.6f };
-        t.rotation = { 0.0f, -15.0f, 0.0f };
-        scene.AddObject("Green Slab", greenCube, t);
-
-        t = {};
-        t.position = { -1.0f, 0.0f, -1.6f };
-        scene.AddObject("Totem", totem, t);
-
-        return true;
+        return !scene.GetObjects().empty();
     }
 }
 
@@ -190,7 +170,7 @@ void Application::Run()
         return;
 
     Scene scene;
-    std::size_t spinningObject = 0;
+    std::size_t spinningObject = SIZE_MAX; // none
 
     if (!BuildDemoScene(scene, spinningObject))
         return;
@@ -214,7 +194,10 @@ void Application::Run()
         }
 
         // demo animation: spinning changes the object's world bounds every frame
-        scene.GetObjects()[spinningObject].transform.rotation.y += 30.0f * deltaTime;
+        if (spinningObject < scene.GetObjects().size())
+        {
+            scene.GetObjects()[spinningObject].transform.rotation.y += 30.0f * deltaTime;
+        }
 
         renderer.BeginFrame();
         renderer.Render(scene, camera, window.GetAspectRatio());

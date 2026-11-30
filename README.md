@@ -22,6 +22,7 @@ The goal of this project is not only to learn modern OpenGL, but also to design 
 
 ```text
 assets/
+├── models/
 ├── shaders/
 
 external/
@@ -30,6 +31,7 @@ external/
 src/
 ├── core/
 ├── graphics/
+├── io/
 ├── math/
 ├── scene/
 └── utils/
@@ -127,7 +129,7 @@ Application
 - [x] Orbit camera (left drag: orbit, right/middle drag: pan, scroll: zoom, R: reset)
 - [x] Normals + basic lighting (Blinn-Phong, directional light, hemisphere ambient, sRGB output)
 - [x] CPU mesh data / GPU mesh split, Model class (submeshes, materials, bounds; B: show bounds)
-- [ ] OBJ loader (hand-written)
+- [x] OBJ loader (hand-written: n-gons, negative indices, smoothing groups, generated normals, vertex colors)
 - [ ] STL loader (hand-written, ASCII + binary)
 - [ ] Auto-framing (bounding boxes, camera fit, up-axis)
 - [ ] Multiple models in a scene

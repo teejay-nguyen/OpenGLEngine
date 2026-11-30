@@ -195,6 +195,18 @@ bool Mesh::Create(
 
     glEnableVertexAttribArray(2);
 
+    // Texture coordinate attribute
+    glVertexAttribPointer(
+        3,
+        2,
+        GL_FLOAT,
+        GL_FALSE,
+        sizeof(Vertex),
+        (void*)offsetof(Vertex, uv)
+    );
+
+    glEnableVertexAttribArray(3);
+
     // Unbind the VAO *first*: unbinding the EBO while the VAO is still bound
     // would remove the index buffer from the VAO.
     glBindVertexArray(0);

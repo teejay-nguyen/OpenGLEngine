@@ -24,6 +24,8 @@ add_executable(GraphicsEngine
     src/scene/OrbitCamera.cpp
     src/scene/Scene.cpp
 
+    src/io/ObjLoader.cpp
+
     external/glad/src/glad.c
 )
 
