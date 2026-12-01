@@ -148,6 +148,19 @@ Application
   
 </details>
 
+### Opening Files
+
+<details>
+  <summary></summary>
+  
+  Models opened from the command line, the file dialog (O) or by dropping files or folders onto the window. Each file is set on the grid beside what is already open, and the camera re-frames everything. First image: two pawns and a gear passed on the command line (one pawn authored 5 km from the origin lands next to the other). Second: a pawn and a prism picked together in the file dialog, added beside a torus. Third: after clearing the scene (Delete), a folder and a file with non-ASCII names dropped onto the window.
+
+  <img src="docs/images/m9_cli.png" width="400" alt="Pawns and gear opened from the command line">
+  <img src="docs/images/m9_after_dialog.png" width="400" alt="Torus with a pawn and prism added from the file dialog">
+  <img src="docs/images/m9_drop.png" width="400" alt="Pawn, pyramid and gear dropped onto the window">
+  
+</details>
+
 ---
 
 ## Planned Roadmap
