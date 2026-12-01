@@ -8,6 +8,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(glfw3 CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
 
+# stb is header-only; vcpkg's FindStb module sets Stb_INCLUDE_DIR
+find_package(Stb REQUIRED)
+
 add_executable(GraphicsEngine
     src/main.cpp
 
@@ -19,6 +22,7 @@ add_executable(GraphicsEngine
     src/graphics/Mesh.cpp
     src/graphics/Primitives.cpp
     src/graphics/Model.cpp
+    src/graphics/Texture.cpp
 
     src/scene/Transform.cpp
     src/scene/OrbitCamera.cpp
@@ -27,6 +31,8 @@ add_executable(GraphicsEngine
     src/io/ObjLoader.cpp
     src/io/StlLoader.cpp
     src/io/ModelLoader.cpp
+    src/io/MtlLoader.cpp
+    src/io/ImageLoader.cpp
 
     src/platform/FileDialog.cpp
 
@@ -37,6 +43,9 @@ target_include_directories(GraphicsEngine PRIVATE
     external/glad/include
     src
 )
+
+# SYSTEM: third-party headers do not trigger our warnings
+target_include_directories(GraphicsEngine SYSTEM PRIVATE ${Stb_INCLUDE_DIR})
 
 target_link_libraries(GraphicsEngine PRIVATE
     glfw

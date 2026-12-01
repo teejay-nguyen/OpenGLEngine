@@ -1,0 +1,7 @@
+# Torus material: UV test grid (A1 = bottom-left of the texture = uv 0,0)
+newmtl UVGrid
+Kd 1.000 1.000 1.000
+Ks 0.300 0.300 0.300
+Ns 64
+illum 2
+map_Kd textures/uv_grid.png

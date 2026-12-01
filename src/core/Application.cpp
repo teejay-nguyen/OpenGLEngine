@@ -87,14 +87,15 @@ namespace
         std::cout << "Model '" << model->GetName() << "': "
                   << model->GetSubmeshes().size() << " submesh(es), "
                   << model->GetVertexCount() << " vertices, "
-                  << model->GetTriangleCount() << " triangles" << std::endl;
+                  << model->GetTriangleCount() << " triangles, "
+                  << model->GetTextureCount() << " texture(s)" << std::endl;
 
         return scene.AddModel(std::move(model));
     }
 
     // Loads a model file (OBJ or STL) and uploads it. Returns nullptr (after printing
-    // why) on failure. `tints` recolors named materials: STL has no materials and
-    // .mtl files are not read yet, so everything starts as the default grey.
+    // why) on failure. `tints` recolors named materials, for formats that carry no
+    // colors of their own (STL, or an OBJ without a .mtl library).
     const Model* LoadModelFile(Scene& scene, const std::filesystem::path& path,
         std::initializer_list<std::pair<const char*, glm::vec3>> tints = {})
     {
@@ -217,13 +218,16 @@ namespace
     // Returns false if nothing could be loaded; `spinningObject` is the object to animate.
     bool BuildDemoScene(Scene& scene, std::size_t& spinningObject)
     {
-        // quads with v/vt only: normals generated, smooth across the UV seam
-        const Model* torus = LoadModelFile(scene, "assets/models/torus.obj",
-            { { "Default", { 0.85f, 0.45f, 0.30f } } });
+        // quads with v/vt only: normals generated, smooth across the UV seam;
+        // torus.mtl maps a labeled UV test grid (PNG) onto it
+        const Model* torus = LoadModelFile(scene, "assets/models/torus.obj");
 
-        // n-gon caps, two materials, flat shading ("s off"), negative indices
-        const Model* prism = LoadModelFile(scene, "assets/models/prism.obj",
-            { { "Side", { 0.25f, 0.65f, 0.70f } }, { "Cap", { 0.92f, 0.88f, 0.78f } } });
+        // n-gon caps, flat shading ("s off"), negative indices;
+        // two materials whose colors come from prism.mtl
+        const Model* prism = LoadModelFile(scene, "assets/models/prism.obj");
+
+        // textured cube: JPEG texture via crate.mtl, explicit normals and UVs
+        const Model* crate = LoadModelFile(scene, "assets/models/crate.obj");
 
         // explicit normals and per-vertex colors
         const Model* pyramid = LoadModelFile(scene, "assets/models/pyramid.obj");
@@ -262,6 +266,14 @@ namespace
             t.position = { 1.8f, 0.0f, 0.2f };
             t.rotation = { 0.0f, 30.0f, 0.0f };
             scene.AddObject("Pyramid", pyramid, t);
+        }
+
+        if (crate)
+        {
+            t = {};
+            t.position = { 1.6f, 0.0f, 1.7f };
+            t.rotation = { 0.0f, -25.0f, 0.0f };
+            scene.AddObject("Crate", crate, t);
         }
 
         // STL files are Z-up (CAD / 3D printing convention). The scene object picks

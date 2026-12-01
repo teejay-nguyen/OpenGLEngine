@@ -1,0 +1,12 @@
+# Prism materials: plain colors, no textures (Kd is linear RGB)
+newmtl Side
+Kd 0.051 0.380 0.448
+Ks 0.350 0.350 0.350
+Ns 48
+illum 2
+
+newmtl Cap
+Kd 0.828 0.748 0.570
+Ks 0.200 0.200 0.200
+Ns 16
+illum 2

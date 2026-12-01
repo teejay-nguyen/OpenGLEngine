@@ -16,6 +16,34 @@ bool Model::Create(const ModelData& data)
         materials.emplace_back();
     }
 
+    // Textures: upload each decoded image once. One that fails to upload leaves
+    // its materials untextured instead of failing the whole model.
+    std::vector<Texture> textures;
+    std::vector<int> textureSlots(data.images.size(), -1); // image index -> index in `textures`
+
+    for (std::size_t i = 0; i < data.images.size(); ++i)
+    {
+        Texture texture;
+
+        if (texture.Create(data.images[i], Texture::ColorSpace::Srgb))
+        {
+            textureSlots[i] = static_cast<int>(textures.size());
+            textures.push_back(std::move(texture));
+        }
+        else
+        {
+            std::cerr << "Model '" << data.name << "': texture '" << data.images[i].name
+                      << "' could not be created" << std::endl;
+        }
+    }
+
+    for (Material& material : materials)
+    {
+        const int image = material.baseColorTexture;
+        const bool valid = image >= 0 && static_cast<std::size_t>(image) < textureSlots.size();
+        material.baseColorTexture = valid ? textureSlots[static_cast<std::size_t>(image)] : -1;
+    }
+
     AABB bounds;
     std::size_t vertexCount = 0;
     std::size_t triangleCount = 0;
@@ -71,6 +99,7 @@ bool Model::Create(const ModelData& data)
     m_Name = data.name;
     m_Submeshes = std::move(submeshes);
     m_Materials = std::move(materials);
+    m_Textures = std::move(textures);
     m_Bounds = bounds;
     m_UpAxis = data.upAxis;
     m_VertexCount = vertexCount;
@@ -82,4 +111,14 @@ bool Model::Create(const ModelData& data)
 const Material& Model::GetMaterial(std::uint32_t index) const
 {
     return index < m_Materials.size() ? m_Materials[index] : m_Materials.front();
+}
+
+const Texture* Model::GetTexture(int index) const
+{
+    if (index < 0 || static_cast<std::size_t>(index) >= m_Textures.size())
+    {
+        return nullptr;
+    }
+
+    return &m_Textures[static_cast<std::size_t>(index)];
 }

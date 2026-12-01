@@ -1,12 +1,16 @@
 #include "ObjLoader.h"
 
+#include "ImageLoader.h"
+#include "MtlLoader.h"
 #include "ParseUtils.h"
 
 #include "graphics/Color.h"
 
 #include <cstdint>
 #include <iostream>
+#include <map>
 #include <set>
+#include <system_error>
 #include <unordered_map>
 #include <vector>
 
@@ -47,6 +51,9 @@ namespace
         std::uint32_t polygonCount = 0;
 
         std::vector<Material> materials;
+
+        // "mtllib" arguments, in file order
+        std::vector<std::string> materialLibraries;
     };
 
     // OBJ indices are 1-based; negative ones count back from the most recent element.
@@ -197,7 +204,11 @@ namespace
 
             if (keyword == "mtllib")
             {
-                WarnOnce("mtllib", "mtllib ignored for now (.mtl materials arrive with textures)");
+                SkipSpace(rest);
+
+                if (!rest.empty())
+                    m_Data.materialLibraries.emplace_back(TrimRight(rest));
+
                 return true;
             }
 
@@ -530,11 +541,129 @@ namespace
 
         return model;
     }
+
+    // ------------------------------------------------------------------
+    // Materials: .mtl libraries and their textures
+    // ------------------------------------------------------------------
+
+    std::filesystem::path PathFromUtf8(std::string_view text)
+    {
+        return std::filesystem::path(std::u8string(text.begin(), text.end()));
+    }
+
+    // "mtllib a.mtl b.mtl" lists several files, but file names may also contain
+    // spaces ("mtllib my model.mtl"). Try the whole argument first, then split it.
+    std::vector<std::filesystem::path> ResolveLibraries(const std::string& argument,
+        const std::filesystem::path& baseDirectory)
+    {
+        std::error_code error;
+        const std::filesystem::path whole = baseDirectory / PathFromUtf8(argument);
+
+        if (std::filesystem::is_regular_file(whole, error))
+            return { whole };
+
+        std::vector<std::filesystem::path> files;
+        std::string_view rest = argument;
+
+        for (std::string_view token = NextToken(rest); !token.empty(); token = NextToken(rest))
+        {
+            files.push_back(baseDirectory / PathFromUtf8(token));
+        }
+
+        return files;
+    }
+
+    // Replaces the placeholder materials created by "usemtl" with their definitions
+    // from the .mtl libraries, and decodes their textures. Missing libraries,
+    // materials or images are reported but never fail the model: it still loads,
+    // with plain colors where something could not be found.
+    void ApplyMaterialLibraries(ModelData& model, const ObjData& data, const std::string& name,
+        const std::filesystem::path& baseDirectory)
+    {
+        if (data.materialLibraries.empty())
+            return;
+
+        // the first definition of a name wins, as in most importers
+        std::map<std::string, MtlLoader::MaterialDefinition> definitions;
+
+        for (const std::string& argument : data.materialLibraries)
+        {
+            for (const std::filesystem::path& file : ResolveLibraries(argument, baseDirectory))
+            {
+                std::string error;
+                auto library = MtlLoader::Load(file, error);
+
+                if (!library)
+                {
+                    std::cerr << "OBJ warning (" << name << "): material library " << error
+                              << "; using default materials" << std::endl;
+                    continue;
+                }
+
+                for (MtlLoader::MaterialDefinition& definition : *library)
+                {
+                    definitions.try_emplace(definition.material.name, std::move(definition));
+                }
+            }
+        }
+
+        // each image is decoded once, however many materials use it
+        std::map<std::filesystem::path, int> imageIndices;
+        std::vector<std::string> undefined;
+
+        for (Material& material : model.materials)
+        {
+            const auto found = definitions.find(material.name);
+
+            if (found == definitions.end())
+            {
+                // faces before any "usemtl" use "Default", which no library has to define
+                if (material.name != "Default")
+                    undefined.push_back(material.name);
+
+                continue;
+            }
+
+            const MtlLoader::MaterialDefinition& definition = found->second;
+            material = definition.material;
+
+            if (definition.diffuseMap.empty())
+                continue;
+
+            auto [cached, inserted] = imageIndices.try_emplace(definition.diffuseMap, -1);
+
+            if (inserted)
+            {
+                std::string error;
+
+                if (auto image = ImageLoader::Load(definition.diffuseMap, error))
+                {
+                    cached->second = static_cast<int>(model.images.size());
+                    model.images.push_back(std::move(*image));
+                }
+                else
+                {
+                    std::cerr << "OBJ warning (" << name << "): texture for material '" << material.name
+                              << "': " << error << "; using its color only" << std::endl;
+                }
+            }
+
+            material.baseColorTexture = cached->second;
+        }
+
+        if (!undefined.empty())
+        {
+            std::cerr << "OBJ warning (" << name << "): " << undefined.size()
+                      << " material(s) not found in the material libraries (first: '"
+                      << undefined.front() << "'); using the default look" << std::endl;
+        }
+    }
 }
 
 namespace ObjLoader
 {
-    std::optional<ModelData> Parse(std::string_view text, const std::string& name, std::string& error)
+    std::optional<ModelData> Parse(std::string_view text, const std::string& name, std::string& error,
+        const std::optional<std::filesystem::path>& baseDirectory)
     {
         Parser parser(name, error);
 
@@ -549,7 +678,19 @@ namespace ObjLoader
             return std::nullopt;
         }
 
-        return BuildModel(data, name);
+        ModelData model = BuildModel(data, name);
+
+        if (baseDirectory)
+        {
+            ApplyMaterialLibraries(model, data, name, *baseDirectory);
+        }
+        else if (!data.materialLibraries.empty())
+        {
+            std::cerr << "OBJ warning (" << name << "): mtllib ignored (parsed from memory, "
+                         "no folder to look in)" << std::endl;
+        }
+
+        return model;
     }
 
     std::optional<ModelData> Load(const std::filesystem::path& path, std::string& error)
@@ -562,6 +703,7 @@ namespace ObjLoader
             return std::nullopt;
         }
 
-        return Parse(text, path.filename().string(), error);
+        // material libraries and textures are looked up next to the .obj file
+        return Parse(text, path.filename().string(), error, path.parent_path());
     }
 }

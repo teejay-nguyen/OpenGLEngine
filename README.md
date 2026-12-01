@@ -13,6 +13,7 @@ The goal of this project is not only to learn modern OpenGL, but also to design 
 - **Windowing:** GLFW
 - **OpenGL Loader:** GLAD
 - **Math Library:** GLM
+- **Image Decoding:** stb_image
 - **Build System:** CMake + Ninja
 - **Package Manager:** vcpkg (manifest mode, see `vcpkg.json`)
 
@@ -183,7 +184,7 @@ Application
 - [x] STL loader (hand-written, ASCII + binary; vertex welding, crease-angle normals)
 - [x] Auto-framing (camera fit to bounds, fitted near/far planes, scaled grid, Z-up/Y-up; F: frame, U: flip up axis)
 - [ ] Multiple models in a scene
-- [ ] Texture loading + OBJ materials (.mtl)
+- [x] Texture loading + OBJ materials (hand-written .mtl parser; PNG/JPEG/TGA/BMP via stb_image; sRGB textures, mipmaps, anisotropic filtering, alpha cutout)
 - [x] File loading UX (command line / "Open with", drag-and-drop files or folders, native file dialog; O: open, Delete: clear)
 - [ ] Engine MVP
 
@@ -213,7 +214,7 @@ cd GraphicsEngine
 
 ### Configure
 
-Dependencies (GLFW, GLM) are installed automatically from `vcpkg.json` on first configure.
+Dependencies (GLFW, GLM, stb) are installed automatically from `vcpkg.json` on first configure.
 
 ```bash
 cmake --preset default

@@ -3,6 +3,7 @@
 in vec3 vWorldPosition;
 in vec3 vWorldNormal;
 in vec3 vColor;
+in vec2 vUV;
 
 out vec4 FragColor;
 
@@ -21,12 +22,22 @@ uniform vec3 uGroundColor;
 uniform vec3 uCameraPosition;
 
 // material
-uniform vec3 uBaseColor;         // linear RGB, multiplied with the vertex color
+uniform vec3 uBaseColor;         // linear RGB, multiplied with the texture and vertex color
+uniform sampler2D uBaseColorTexture; // sRGB texture (decoded to linear by the GPU); 1x1 white if none
 uniform float uShininess;        // specular exponent: higher = smaller, sharper highlight
 uniform float uSpecularStrength; // 0 = matte
 
 void main()
 {
+    vec4 texel = texture(uBaseColorTexture, vUV);
+
+    // Alpha cutout (leaves, fences, decals): drop mostly transparent texels.
+    // True blending needs sorted drawing; that comes later.
+    if (texel.a < 0.5)
+    {
+        discard;
+    }
+
     // Interpolation across the triangle shortens the normal, so re-normalize per pixel.
     vec3 N = normalize(vWorldNormal);
 
@@ -53,7 +64,7 @@ void main()
     // Hemisphere ambient: blend ground -> sky by how much the normal points up
     vec3 ambient = mix(uGroundColor, uSkyColor, N.y * 0.5 + 0.5);
 
-    vec3 albedo = uBaseColor * vColor;
+    vec3 albedo = uBaseColor * vColor * texel.rgb;
 
     vec3 color = albedo * (ambient + NdotL * radiance)
                + uSpecularStrength * specular * radiance;

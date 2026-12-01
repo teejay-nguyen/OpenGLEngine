@@ -1,4 +1,5 @@
-# Hexagonal prism test model: n-gons, usemtl, s off, negative indices
+# Hexagonal prism test model: n-gons, usemtl, s off, negative indices, .mtl materials
+mtllib prism.mtl
 o Prism
 s off
 v 0.600000 0.000000 0.000000

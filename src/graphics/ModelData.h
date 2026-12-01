@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ImageData.h"
 #include "Material.h"
 #include "MeshData.h"
 
@@ -18,13 +19,17 @@ struct SubmeshData
 };
 
 // A whole model on the CPU side: what a file loader (OBJ, STL) produces.
-// Contains no OpenGL objects, so it can be built and inspected without a
-// GL context (and later, on a background thread).
+// Contains no OpenGL objects (images are already decoded but not uploaded),
+// so it can be built and inspected without a GL context (and later, on a
+// background thread).
 struct ModelData
 {
     std::string name;
     std::vector<SubmeshData> submeshes;
     std::vector<Material> materials;
+
+    // decoded textures, referenced by Material::baseColorTexture
+    std::vector<ImageData> images;
 
     // the file format's convention; objects placed from this model start with it
     UpAxis upAxis = UpAxis::Y;

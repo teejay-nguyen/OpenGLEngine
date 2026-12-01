@@ -2,6 +2,7 @@
 
 #include "graphics/Mesh.h"
 #include "graphics/Shader.h"
+#include "graphics/Texture.h"
 #include "math/AABB.h"
 #include "scene/OrbitCamera.h"
 #include "scene/Scene.h"
@@ -45,6 +46,10 @@ private:
 
     // unit cube outline, scaled to fit any box
     Mesh m_WireBox;
+
+    // 1x1 white: bound for untextured materials, so the shader always samples a
+    // texture (multiplying by white changes nothing) and needs no "has texture" branch
+    Texture m_WhiteTexture;
 
     bool m_ShowBounds = false;
 };

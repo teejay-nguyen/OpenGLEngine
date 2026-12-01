@@ -132,6 +132,17 @@ bool Renderer::Initialize()
         return false;
     }
 
+    ImageData white;
+    white.name = "white";
+    white.width = 1;
+    white.height = 1;
+    white.pixels = { 255, 255, 255, 255 };
+
+    if (!m_WhiteTexture.Create(white))
+    {
+        return false;
+    }
+
     glEnable(GL_DEPTH_TEST);
 
     // Skip triangles facing away from the camera
@@ -221,6 +232,10 @@ void Renderer::DrawModels(const Scene& scene)
     m_LitShader.SetVec3("uSkyColor", ambient.skyColor);
     m_LitShader.SetVec3("uGroundColor", ambient.groundColor);
 
+    // the sampler reads texture unit 0
+    constexpr unsigned int kBaseColorUnit = 0;
+    m_LitShader.SetInt("uBaseColorTexture", static_cast<int>(kBaseColorUnit));
+
     m_LitShader.Bind();
 
     for (const SceneObject& object : scene.GetObjects())
@@ -244,6 +259,9 @@ void Renderer::DrawModels(const Scene& scene)
             m_LitShader.SetVec3("uBaseColor", material.baseColor);
             m_LitShader.SetFloat("uShininess", material.shininess);
             m_LitShader.SetFloat("uSpecularStrength", material.specularStrength);
+
+            const Texture* texture = object.model->GetTexture(material.baseColorTexture);
+            (texture ? *texture : m_WhiteTexture).Bind(kBaseColorUnit);
 
             submesh.mesh.Draw();
         }
