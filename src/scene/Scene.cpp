@@ -1,5 +1,6 @@
 #include "Scene.h"
 
+#include <algorithm>
 #include <utility>
 
 const Model* Scene::AddModel(std::unique_ptr<Model> model)
@@ -78,4 +79,60 @@ std::vector<glm::vec3> Scene::GetFramingPoints() const
     }
 
     return points;
+}
+
+void Scene::PlaceBesideOthers(std::size_t index)
+{
+    if (index >= m_Objects.size())
+    {
+        return;
+    }
+
+    SceneObject& object = m_Objects[index];
+
+    // the object's bounds as if it sat at the origin
+    object.transform.position = glm::vec3(0.0f);
+    const AABB own = GetWorldBounds(object);
+
+    if (!own.IsValid())
+    {
+        return;
+    }
+
+    AABB others;
+
+    for (std::size_t i = 0; i < m_Objects.size(); ++i)
+    {
+        if (i != index)
+        {
+            others.Expand(GetWorldBounds(m_Objects[i]));
+        }
+    }
+
+    const glm::vec3 center = own.GetCenter();
+
+    // resting on y = 0
+    object.transform.position.y = -own.min.y;
+
+    if (!others.IsValid())
+    {
+        object.transform.position.x = -center.x;
+        object.transform.position.z = -center.z;
+        return;
+    }
+
+    // a gap proportional to the larger footprint, so it reads the same at any scale
+    const glm::vec3 ownSize = own.GetSize();
+    const glm::vec3 otherSize = others.GetSize();
+    const float gap = 0.25f * std::max({ ownSize.x, ownSize.z, otherSize.x, otherSize.z });
+
+    object.transform.position.x = others.max.x + gap - own.min.x;
+    object.transform.position.z = others.GetCenter().z - center.z;
+}
+
+void Scene::Clear()
+{
+    // objects point at models, so drop them first
+    m_Objects.clear();
+    m_Models.clear();
 }

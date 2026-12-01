@@ -6,9 +6,11 @@
 #include "graphics/Renderer.h"
 #include "graphics/Window.h"
 #include "io/ModelLoader.h"
+#include "platform/FileDialog.h"
 #include "scene/OrbitCamera.h"
 #include "scene/Scene.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -18,7 +20,9 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <system_error>
 #include <utility>
+#include <vector>
 
 namespace
 {
@@ -61,6 +65,14 @@ namespace
         }
     }
 
+    // UTF-8 text of a path, for names and the window title. (path::string() uses the
+    // platform's narrow encoding, which is not UTF-8 everywhere.)
+    std::string ToUtf8(const std::filesystem::path& path)
+    {
+        const std::u8string text = path.u8string();
+        return std::string(text.begin(), text.end());
+    }
+
     // Uploads CPU model data and hands it to the scene.
     // Every model takes this path, whether built in code or loaded from a file.
     const Model* AddModel(Scene& scene, const ModelData& data)
@@ -100,7 +112,7 @@ namespace
         const auto elapsed = std::chrono::duration<double, std::milli>(
             std::chrono::steady_clock::now() - start);
 
-        std::cout << "Loaded '" << path.string() << "' in " << elapsed.count() << " ms" << std::endl;
+        std::cout << "Loaded '" << ToUtf8(path) << "' in " << elapsed.count() << " ms" << std::endl;
 
         // CPU-side data can still be edited freely before it goes to the GPU
         for (const auto& [name, srgbColor] : tints)
@@ -117,7 +129,91 @@ namespace
         return AddModel(scene, *data);
     }
 
-    // Temporary demo content until files can be chosen at runtime.
+    // Supported model files directly inside a folder, in name order.
+    std::vector<std::filesystem::path> ListModelFiles(const std::filesystem::path& folder)
+    {
+        std::vector<std::filesystem::path> files;
+        std::error_code error;
+
+        for (const auto& entry : std::filesystem::directory_iterator(folder, error))
+        {
+            if (entry.is_regular_file(error) && ModelLoader::IsSupported(entry.path()))
+            {
+                files.push_back(entry.path());
+            }
+        }
+
+        std::sort(files.begin(), files.end());
+        return files;
+    }
+
+    // Loads files from the command line, drag-and-drop or the file dialog. Each one
+    // becomes an object named after the file, set on the ground beside what is already
+    // in the scene. Folders open every model file directly inside them. Files that
+    // fail are reported and skipped. Returns how many objects were added.
+    std::size_t OpenFiles(Scene& scene, const std::vector<std::filesystem::path>& paths)
+    {
+        std::vector<std::filesystem::path> files;
+
+        for (const std::filesystem::path& path : paths)
+        {
+            std::error_code error;
+
+            if (std::filesystem::is_directory(path, error))
+            {
+                const auto inFolder = ListModelFiles(path);
+
+                if (inFolder.empty())
+                {
+                    std::cerr << "No .obj or .stl files in '" << ToUtf8(path) << "'" << std::endl;
+                }
+
+                files.insert(files.end(), inFolder.begin(), inFolder.end());
+            }
+            else if (ModelLoader::IsSupported(path))
+            {
+                files.push_back(path);
+            }
+            else
+            {
+                std::cerr << "Skipping '" << ToUtf8(path) << "': not a supported model file (.obj, .stl)" << std::endl;
+            }
+        }
+
+        std::size_t added = 0;
+
+        for (const std::filesystem::path& file : files)
+        {
+            if (const Model* model = LoadModelFile(scene, file))
+            {
+                const std::size_t index = scene.AddObject(ToUtf8(file.stem()), model);
+                scene.PlaceBesideOthers(index);
+                ++added;
+            }
+        }
+
+        return added;
+    }
+
+    // "Graphics Engine - pawn" for one object, "Graphics Engine - 5 objects" for more
+    void UpdateTitle(Window& window, const Scene& scene)
+    {
+        std::string title = "Graphics Engine";
+        const auto& objects = scene.GetObjects();
+
+        if (objects.size() == 1)
+        {
+            title += " - " + objects.front().name;
+        }
+        else if (objects.size() > 1)
+        {
+            title += " - " + std::to_string(objects.size()) + " objects";
+        }
+
+        window.SetTitle(title);
+    }
+
+    // Demo content shown when the engine is started without files.
     // Returns false if nothing could be loaded; `spinningObject` is the object to animate.
     bool BuildDemoScene(Scene& scene, std::size_t& spinningObject)
     {
@@ -189,7 +285,7 @@ namespace
     }
 }
 
-void Application::Run()
+void Application::Run(const std::vector<std::filesystem::path>& files)
 {
     Window window;
 
@@ -205,12 +301,25 @@ void Application::Run()
     Scene scene;
     std::size_t spinningObject = SIZE_MAX; // none
 
-    if (!BuildDemoScene(scene, spinningObject))
-        return;
+    // files given on the command line (e.g. "Open with", or a file dropped onto the
+    // exe) replace the demo; an empty scene is fine, files can be opened later
+    if (files.empty())
+    {
+        BuildDemoScene(scene, spinningObject);
+    }
+    else
+    {
+        OpenFiles(scene, files);
+    }
+
+    UpdateTitle(window, scene);
 
     // start with everything in view
     OrbitCamera camera;
     camera.Frame(scene.GetFramingPoints(), window.GetAspectRatio());
+
+    std::cout << "Drop .obj/.stl files (or folders) onto the window, or press O to open; "
+                 "Delete clears the scene" << std::endl;
 
     double lastTime = window.GetTime();
 
@@ -220,6 +329,31 @@ void Application::Run()
         const double currentTime = window.GetTime();
         const float deltaTime = static_cast<float>(currentTime - lastTime);
         lastTime = currentTime;
+
+        // --- Opening files: drag-and-drop and the file dialog add to the scene ---
+        std::vector<std::filesystem::path> toOpen = window.TakeDroppedPaths();
+
+        if (window.WasKeyPressed(Key::O))
+        {
+            // modal: the loop (and rendering) pauses until the dialog closes
+            const auto chosen = FileDialog::OpenModelFiles(window.GetNativeHandle());
+            toOpen.insert(toOpen.end(), chosen.begin(), chosen.end());
+        }
+
+        if (!toOpen.empty() && OpenFiles(scene, toOpen) > 0)
+        {
+            // keep the viewing angle, bring everything (old and new) into view
+            camera.Frame(scene.GetFramingPoints(), window.GetAspectRatio());
+            UpdateTitle(window, scene);
+        }
+
+        if (window.WasKeyPressed(Key::Delete) && !scene.GetObjects().empty())
+        {
+            scene.Clear();
+            spinningObject = SIZE_MAX;
+            UpdateTitle(window, scene);
+            std::cout << "Scene cleared" << std::endl;
+        }
 
         UpdateCameraFromInput(window, camera, scene);
 

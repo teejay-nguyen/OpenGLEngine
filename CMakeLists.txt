@@ -28,6 +28,8 @@ add_executable(GraphicsEngine
     src/io/StlLoader.cpp
     src/io/ModelLoader.cpp
 
+    src/platform/FileDialog.cpp
+
     external/glad/src/glad.c
 )
 
@@ -40,3 +42,8 @@ target_link_libraries(GraphicsEngine PRIVATE
     glfw
     glm::glm
 )
+
+# Windows: comdlg32 for the Open dialog, shell32 for the UTF-16 command line
+if(WIN32)
+    target_link_libraries(GraphicsEngine PRIVATE comdlg32 shell32)
+endif()

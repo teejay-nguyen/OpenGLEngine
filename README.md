@@ -171,7 +171,7 @@ Application
 - [x] Auto-framing (camera fit to bounds, fitted near/far planes, scaled grid, Z-up/Y-up; F: frame, U: flip up axis)
 - [ ] Multiple models in a scene
 - [ ] Texture loading + OBJ materials (.mtl)
-- [ ] File loading UX (command line, drag-and-drop)
+- [x] File loading UX (command line / "Open with", drag-and-drop files or folders, native file dialog; O: open, Delete: clear)
 - [ ] Engine MVP
 
 ### Post-MVP

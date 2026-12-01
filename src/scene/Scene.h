@@ -67,6 +67,14 @@ public:
     // Moves an object vertically so the bottom of its world bounds touches y = 0.
     static void PlaceOnGround(SceneObject& object);
 
+    // Positions a newly added object on the ground: centered on the origin if it is
+    // the only object, otherwise in a row to the +X side of the others. Its own
+    // translation is replaced, so files authored far from the origin land in view.
+    void PlaceBesideOthers(std::size_t index);
+
+    // Removes every object and model (freeing their GPU data). Lighting is kept.
+    void Clear();
+
     DirectionalLight& GetLight() { return m_Light; }
     const DirectionalLight& GetLight() const { return m_Light; }
 

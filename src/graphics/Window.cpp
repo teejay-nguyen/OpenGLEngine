@@ -3,7 +3,15 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
+#ifdef _WIN32
+#define GLFW_EXPOSE_NATIVE_WIN32
+#include <GLFW/glfw3native.h>
+#endif
+
 #include <iostream>
+#include <string>
+#include <string_view>
+#include <utility>
 
 namespace
 {
@@ -72,6 +80,7 @@ bool Window::Create(int width, int height, const char* title)
     glfwSetCursorPosCallback(m_Window, CursorPosCallback);
     glfwSetScrollCallback(m_Window, ScrollCallback);
     glfwSetKeyCallback(m_Window, KeyCallback);
+    glfwSetDropCallback(m_Window, DropCallback);
 
     // start delta tracking from the current cursor position (avoids a jump on the first move)
     glfwGetCursorPos(m_Window, &m_LastCursorPos.x, &m_LastCursorPos.y);
@@ -136,6 +145,25 @@ bool Window::WasKeyPressed(Key key) const
 {
     const auto index = static_cast<std::size_t>(key);
     return index < m_KeysPressed.size() && m_KeysPressed[index];
+}
+
+std::vector<std::filesystem::path> Window::TakeDroppedPaths()
+{
+    return std::exchange(m_DroppedPaths, {});
+}
+
+void Window::SetTitle(const std::string& title)
+{
+    glfwSetWindowTitle(m_Window, title.c_str());
+}
+
+void* Window::GetNativeHandle() const
+{
+#ifdef _WIN32
+    return glfwGetWin32Window(m_Window);
+#else
+    return nullptr;
+#endif
 }
 
 void Window::ProcessInput()
@@ -205,11 +233,33 @@ void Window::KeyCallback(GLFWwindow* window, int key, int scancode, int action, 
         case GLFW_KEY_F: engineKey = Key::F; break;
         case GLFW_KEY_B: engineKey = Key::B; break;
         case GLFW_KEY_U: engineKey = Key::U; break;
+        case GLFW_KEY_O: engineKey = Key::O; break;
+        case GLFW_KEY_DELETE:
+        case GLFW_KEY_BACKSPACE: engineKey = Key::Delete; break;
         default: break;
     }
 
     if (engineKey != Key::Count)
     {
         self->m_KeysPressed[static_cast<std::size_t>(engineKey)] = true;
+    }
+}
+
+void Window::DropCallback(GLFWwindow* window, int count, const char** paths)
+{
+    auto* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
+
+    if (!self)
+    {
+        return;
+    }
+
+    for (int i = 0; i < count; ++i)
+    {
+        // GLFW hands over UTF-8. Constructing through char8_t says so explicitly;
+        // a plain char* would be read in the platform's narrow encoding, which on
+        // Windows (MSVC) is the ANSI code page and mangles non-ASCII names.
+        const std::string_view utf8 = paths[i];
+        self->m_DroppedPaths.emplace_back(std::u8string(utf8.begin(), utf8.end()));
     }
 }

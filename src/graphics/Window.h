@@ -4,6 +4,9 @@
 
 #include <array>
 #include <cstddef>
+#include <filesystem>
+#include <string>
+#include <vector>
 
 struct GLFWwindow;
 
@@ -21,6 +24,8 @@ enum class Key
     F, // frame the scene from the current angle
     B, // toggle bounds overlay
     U, // flip the up axis of the last added object
+    O, // open file dialog (O or Ctrl+O)
+    Delete, // clear the scene (Delete or Backspace)
 
     Count // number of keys (not a key)
 };
@@ -63,6 +68,17 @@ public:
     // scroll wheel movement since the last frame (+y = scroll up / away from user)
     float GetScrollDelta() const { return m_ScrollDelta; }
 
+    // Files dropped onto the window since the last call (empties the list).
+    std::vector<std::filesystem::path> TakeDroppedPaths();
+
+    // --- Platform ---
+
+    // title is UTF-8
+    void SetTitle(const std::string& title);
+
+    // OS window handle (HWND on Windows) for native dialogs; null elsewhere
+    void* GetNativeHandle() const;
+
 private:
     void ProcessInput();
 
@@ -70,6 +86,7 @@ private:
     static void CursorPosCallback(GLFWwindow* window, double x, double y);
     static void ScrollCallback(GLFWwindow* window, double xOffset, double yOffset);
     static void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods);
+    static void DropCallback(GLFWwindow* window, int count, const char** paths);
 
 private:
     GLFWwindow* m_Window = nullptr;
@@ -83,4 +100,7 @@ private:
     glm::vec2 m_MouseDelta { 0.0f };
     float m_ScrollDelta = 0.0f;
     std::array<bool, static_cast<std::size_t>(Key::Count)> m_KeysPressed {};
+
+    // kept until taken (not cleared per frame), so no drop is ever missed
+    std::vector<std::filesystem::path> m_DroppedPaths;
 };
