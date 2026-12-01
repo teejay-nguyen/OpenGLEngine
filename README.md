@@ -162,6 +162,18 @@ Application
   
 </details>
 
+### Textures and Materials
+
+<details>
+  <summary></summary>
+  
+  OBJ models read their .mtl material libraries: base colors, highlights and color textures (PNG/JPEG/TGA/BMP), stored as sRGB with mipmaps and anisotropic filtering. First image: a crate with a JPEG texture, a torus with a labeled UV test grid (A1 at the texture's bottom-left; readable letters mean the UVs are correct), and a prism whose two colors now come from prism.mtl. Second: an alpha cutout, where transparent texels are discarded to punch holes in a quad.
+
+  <img src="docs/images/m10.png" width="400" alt="Textured crate, UV grid torus and prism with .mtl colors">
+  <img src="docs/images/m10_cutout.png" width="400" alt="Quad with alpha cutout holes next to the UV grid torus">
+  
+</details>
+
 ---
 
 ## Planned Roadmap
@@ -183,7 +195,7 @@ Application
 - [x] OBJ loader (hand-written: n-gons, negative indices, smoothing groups, generated normals, vertex colors)
 - [x] STL loader (hand-written, ASCII + binary; vertex welding, crease-angle normals)
 - [x] Auto-framing (camera fit to bounds, fitted near/far planes, scaled grid, Z-up/Y-up; F: frame, U: flip up axis)
-- [ ] Multiple models in a scene
+- [x] Multiple models in a scene (models from any source laid out side by side on the grid)
 - [x] Texture loading + OBJ materials (hand-written .mtl parser; PNG/JPEG/TGA/BMP via stb_image; sRGB textures, mipmaps, anisotropic filtering, alpha cutout)
 - [x] File loading UX (command line / "Open with", drag-and-drop files or folders, native file dialog; O: open, Delete: clear)
 - [ ] Engine MVP
