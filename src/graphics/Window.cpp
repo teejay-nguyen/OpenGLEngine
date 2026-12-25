@@ -99,11 +99,21 @@ void Window::Update()
     glfwSwapBuffers(m_Window);
 
     // clear last frame's input, then let the callbacks accumulate this frame's
+    ClearInput();
+    glfwPollEvents();
+}
+
+void Window::PollEventsIgnoringInput()
+{
+    glfwPollEvents();
+    ClearInput();
+}
+
+void Window::ClearInput()
+{
     m_MouseDelta = glm::vec2(0.0f);
     m_ScrollDelta = 0.0f;
     m_KeysPressed.fill(false);
-
-    glfwPollEvents();
 }
 
 bool Window::ShouldClose() const

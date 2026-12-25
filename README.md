@@ -213,15 +213,23 @@ Application
 
 - CMake 3.20+
 - Ninja
-- MSYS2 MinGW
-- vcpkg
+- vcpkg (included as a submodule)
+- Windows: MSYS2 MinGW
+- Linux: GCC or Clang with C++20 support, the X11 development packages GLFW builds against, and `zenity` for the file dialog
+
+On Fedora:
+
+```bash
+sudo dnf install libX11-devel libXrandr-devel libXinerama-devel libXcursor-devel libXi-devel mesa-libGL-devel zenity
+```
 
 ### Clone
 
 ```bash
 git clone --recursive <repo-url>
-cd GraphicsEngine
-./vcpkg/bootstrap-vcpkg.bat
+cd OpenGLEngine
+./vcpkg/bootstrap-vcpkg.bat   # Windows
+./vcpkg/bootstrap-vcpkg.sh    # Linux
 ```
 
 ### Configure
@@ -229,13 +237,15 @@ cd GraphicsEngine
 Dependencies (GLFW, GLM, stb) are installed automatically from `vcpkg.json` on first configure.
 
 ```bash
-cmake --preset default
+cmake --preset default   # Windows
+cmake --preset linux     # Linux
 ```
 
 ### Build
 
 ```bash
-cmake --build --preset default
+cmake --build --preset default   # Windows
+cmake --build --preset linux     # Linux
 ```
 
 ### Run
@@ -243,7 +253,8 @@ cmake --build --preset default
 Run from the repository root so `assets/` paths resolve:
 
 ```bash
-./build/GraphicsEngine.exe
+./build/GraphicsEngine.exe   # Windows
+./build/GraphicsEngine       # Linux
 ```
 
 ---

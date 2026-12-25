@@ -348,7 +348,8 @@ void Application::Run(const std::vector<std::filesystem::path>& files)
         if (window.WasKeyPressed(Key::O))
         {
             // modal: the loop (and rendering) pauses until the dialog closes
-            const auto chosen = FileDialog::OpenModelFiles(window.GetNativeHandle());
+            const auto chosen = FileDialog::OpenModelFiles(window.GetNativeHandle(),
+                [&window] { window.PollEventsIgnoringInput(); });
             toOpen.insert(toOpen.end(), chosen.begin(), chosen.end());
         }
 

@@ -45,6 +45,11 @@ public:
     // Presents the frame, then polls events (which fills in next frame's input).
     void Update();
 
+    // Keeps the desktop from marking the window "not responding" while something else
+    // (a file dialog) has the user's attention. Input is dropped, so keys pressed
+    // meanwhile do nothing; dropped files are kept.
+    void PollEventsIgnoringInput();
+
     bool ShouldClose() const;
 
     // Framebuffer size in pixels (can differ from window size on high-DPI displays)
@@ -81,6 +86,7 @@ public:
 
 private:
     void ProcessInput();
+    void ClearInput();
 
     static void FramebufferSizeCallback(GLFWwindow* window, int width, int height);
     static void CursorPosCallback(GLFWwindow* window, double x, double y);
